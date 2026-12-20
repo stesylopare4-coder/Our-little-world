@@ -364,6 +364,7 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
     <button role="tab" data-g="dr" aria-selected="false">Draughts</button>
     <button role="tab" data-g="cc" aria-selected="false">Colour Clash</button>
     <button role="tab" data-g="fb" aria-selected="false">Football ⚽</button>
+    <button role="tab" data-g="ch" aria-selected="false">Chess</button>
     <button role="tab" data-g="spin" aria-selected="false">Date spinner</button>
     <button role="tab" data-g="quiz" aria-selected="false">Couple quiz</button>
     <button role="tab" data-g="puzzle" aria-selected="false">Photo puzzle</button>
@@ -401,6 +402,8 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
     <div class="score" id="tttScore2"></div>
     <h3 style="font-size:20px;margin:0 0 8px">Draughts scoreboard</h3>
     <div class="score" id="drScore2"></div>
+    <h3 style="font-size:20px;margin:0 0 8px">Chess scoreboard</h3>
+    <div class="score" id="chScore2"></div>
     <h3 style="font-size:20px;margin:0 0 8px">Colour Clash scoreboard</h3>
     <div class="score" id="ccScore2"></div>
     <p class="muted" id="tttStreak" style="margin:-6px 0 14px;text-align:center"></p>
@@ -544,6 +547,44 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
     <h3 id="fbTitle">Football corner</h3>
     <div id="fbBox"><p class="muted">Loading fixtures…</p></div>
   </div>
+  <style>
+  .chb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:440px;margin:0 auto;border-radius:10px;overflow:hidden;border:4px solid var(--deep);position:relative;touch-action:manipulation}
+  .chb button{aspect-ratio:1;min-height:0;padding:0;border-radius:0;display:grid;place-items:center;position:relative;transition:none;background:#f0e6ff;font-weight:400}
+  .chb button.d{background:#a98bd6}
+  .chb .pc{font-size:min(9vw,44px);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+  .chb .pc.w{color:#fff;text-shadow:0 0 1px #2a1840,0 0 1px #2a1840,0 0 2px #2a1840,0 1px 2px #0008}
+  .chb .pc.b{color:#1b1326;text-shadow:0 0 1px #fff8}
+  .chb button.sel{box-shadow:inset 0 0 0 4px #ffd84d}.chb button.last{box-shadow:inset 0 0 0 3px #e2557faa}
+  .chb button.chk{background:radial-gradient(circle,#ff5a5a 0 40%,transparent 75%)}
+  .chb .dot{width:30%;height:30%;border-radius:50%;background:#2a184066}.chb .ring{position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 0 4px #e2557fcc}
+  .chb button.can .pc{filter:drop-shadow(0 0 4px #ffd84d)}
+  .chb .co{position:absolute;font-size:10px;font-weight:800;color:#2a184099;pointer-events:none}.chb .co.f{right:3px;bottom:1px}.chb .co.r{left:3px;top:1px}
+  .coach{background:linear-gradient(135deg,color-mix(in srgb,var(--lav) 60%,var(--card)),var(--card));border:2px solid var(--lav);border-radius:18px;padding:12px 14px;margin:10px 0;font-size:15px}
+  .coach b.h{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:19px;color:var(--deep);margin-bottom:4px}
+  .coach p{margin:4px 0}.coach .row{margin-top:8px}
+  .tutBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:10px;font-weight:800;font-size:14px;color:var(--deep);flex-wrap:wrap}
+  .tutBar button{min-height:38px;font-size:14px;padding:0 12px}
+  .moves{font-size:14px;color:var(--soft);line-height:1.8;word-spacing:4px}
+  .promo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.promo button{min-height:64px;font-size:40px;background:var(--bg);border-radius:16px}
+  .lesson .mini{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(78vw,300px);margin:10px auto;border:3px solid var(--deep);border-radius:8px;overflow:hidden}
+  .lesson .mini span{aspect-ratio:1;background:#f0e6ff;display:grid;place-items:center;font-size:min(7vw,30px);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+  .lesson .mini span.d{background:#a98bd6}.lesson .mini i{width:32%;height:32%;border-radius:50%;background:#e2557fcc;display:block}
+  .lesson .mini span.x{box-shadow:inset 0 0 0 3px #e2557f}
+  .lesson h3{font-size:26px}.lesson p{font-size:16px}
+  .lnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+  .lnav small{color:var(--soft);font-weight:800}
+  .after{background:var(--bg);border-radius:18px;padding:14px;margin-top:10px;text-align:center}
+  </style>
+  <div class="game card" id="g-ch" hidden>
+    <h3>Chess ♟︎</h3>
+    <div class="score" id="chScore"></div>
+    <div class="tutBar" id="chTut"></div>
+    <div class="modeSw" data-mg="ch"><button data-mode="online" aria-pressed="true">📶 Play online</button><button data-mode="local" aria-pressed="false">📴 Play offline</button></div>
+    <div id="chBox"></div><div id="chLocal" hidden></div>
+  </div>
+  <div class="sheet" id="chLesson" hidden><div class="panel lesson" role="dialog" aria-modal="true" aria-labelledby="lsH"><div id="lsBody"></div>
+    <div class="lnav"><button class="ghost" id="lsPrev">‹ Back</button><small id="lsCount"></small><button class="pink" id="lsNext">Next ›</button></div></div></div>
+  <div class="sheet" id="chPromo" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="prH"><h3 id="prH">Your pawn reached the end! Choose a piece</h3><div class="promo" id="prBtns"></div><p class="hint">Most players choose the Queen: she’s the strongest.</p></div></div>
   <div class="game card" id="g-spin" hidden>
     <h3>What's our date tonight?</h3>
     <div class="wheelBox"><span class="pointer"></span><svg id="wheel" viewBox="-110 -110 220 220"></svg></div>
@@ -985,7 +1026,7 @@ function startNear(me,partner){
 let ME='',PARTNER='',lastGameNote={};
 window.olwNotify=(kind,text,link)=>{if(!PARTNER)return;fs.collection('inbox/'+PARTNER+'/items').add({kind,from:ME,text:String(text||'').slice(0,300),link:link||'',at:Date.now()}).catch(()=>{})};
 window.olwGame=(name,st)=>{try{
-  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
+  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash',ch:'chess'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
   if(st.state==='invite'&&st.inviter===ME)t=`challenged you to ${label} 🎮`;
   else if(st.state==='over'&&winner)t=winner==='draw'?`${label}: it’s a draw 🤝`:winner===ME?`won this round of ${label} 🏆`:`${label}: you won! 🎉`;
   else if(st.state==='playing'&&turn===PARTNER)t=`Your move in ${label} ⏰`;
@@ -1520,7 +1561,7 @@ let bdgT=0;
 function renderBadges(){clearTimeout(bdgT);bdgT=setTimeout(()=>{
   const ns=streak(notes.map(n=>ymd(new Date(n.created||0)))),qs=streak(daily.map(x=>x.date));
   const hearts=Object.values(pingDocs).reduce((a,p)=>a+(p.count||0),0),done=bucket.filter(b=>b.done).length;
-  const B=[['Love letter streak','Notes 7 days in a row',ns,7],['Daily devotion','Daily question 7 days in a row',qs,7],['First memory','Add a photo',photos.length,1],['Memory keepers','10 photos',photos.length,10],['Storytellers','50 photos',photos.length,50],['Explorers','Pin 5 places',places.length,5],['Globetrotters','Pin 15 places',places.length,15],['Halfway dreamers','Half the bucket list done',done,Math.max(2,Math.ceil(bucket.length/2))],['Full jar','25 love notes',notes.length,25],['Firsts collectors','5 firsts saved',firsts.length,5],['Our soundtrack','5 songs',songs.length,5],['Heart throwers','50 hearts sent',hearts,50],['Quiz masters','10 quiz questions',quiz.length,10],['Sealed with love','Seal 3 envelopes',envs.length,3],['Game night','Play 10 tic-tac-toe games',tttRes.length,10],['Unbeatable','Win 3 tic-tac-toe games in a row',tttStats().best,3],['Draughts duel','Finish 5 draughts games',drRes.length,5],['Card sharks','Play 10 Colour Clash games',ccRes.length,10]];
+  const B=[['Love letter streak','Notes 7 days in a row',ns,7],['Daily devotion','Daily question 7 days in a row',qs,7],['First memory','Add a photo',photos.length,1],['Memory keepers','10 photos',photos.length,10],['Storytellers','50 photos',photos.length,50],['Explorers','Pin 5 places',places.length,5],['Globetrotters','Pin 15 places',places.length,15],['Halfway dreamers','Half the bucket list done',done,Math.max(2,Math.ceil(bucket.length/2))],['Full jar','25 love notes',notes.length,25],['Firsts collectors','5 firsts saved',firsts.length,5],['Our soundtrack','5 songs',songs.length,5],['Heart throwers','50 hearts sent',hearts,50],['Quiz masters','10 quiz questions',quiz.length,10],['Sealed with love','Seal 3 envelopes',envs.length,3],['Game night','Play 10 tic-tac-toe games',tttRes.length,10],['Unbeatable','Win 3 tic-tac-toe games in a row',tttStats().best,3],['Draughts duel','Finish 5 draughts games',drRes.length,5],['Card sharks','Play 10 Colour Clash games',ccRes.length,10],['Chess friends','Finish 3 chess games',(typeof chRes!=='undefined'?chRes:[]).length,3],['Grandmasters','Finish 15 chess games',(typeof chRes!=='undefined'?chRes:[]).length,15]];
   const got=B.filter(b=>b[2]>=b[3]).length;
   $('bdgSum').textContent=`${got} of ${B.length} badges earned`;
   $('badges').innerHTML=B.map(([n,d,v,g])=>{const on=v>=g;return `<div class="bdg${on?' on':''}"><div class="med">${on?'★':Math.min(v,g)}</div><b>${n}</b><small>${d}</small>${on?'':`<div class="prog"><i style="width:${Math.min(100,v/g*100)}%"></i></div><small>${Math.min(v,g)} / ${g}</small>`}</div>`}).join('');
@@ -2200,7 +2241,7 @@ $('fbBox').addEventListener('click',async e=>{
 });
 
 /* ================= THIS-PHONE (OFFLINE) PLAY ================= */
-const LMODE={ttt:'online',dr:'online',cc:'online'};
+const LMODE={ttt:'online',dr:'online',cc:'online',ch:'online'};
 for(const g in LMODE){const v=localGet('olw-mode-'+g);if(v==='local')LMODE[g]='local'}
 function applyModes(){for(const g in LMODE){const loc=LMODE[g]==='local';
   document.querySelectorAll(`.modeSw[data-mg="${g}"] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===LMODE[g]));
@@ -2377,8 +2418,262 @@ $('chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chatTe
 $('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)sendChat(b.dataset.q)});
 $('chatText').addEventListener('input',()=>{if(room&&me&&Date.now()-lastTypingSent>2000){lastTypingSent=Date.now();room.emit('typing',{from:me}).catch(()=>{})}});
 
+/* ================= CHESS (with a coach) ================= */
+/* Chess rules for Our little world: legal moves, check/checkmate/stalemate, draws, notation, and a small coach. */
+const CH={
+  START:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+  NAME:{p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'},
+  VAL:{p:1,n:3,b:3,r:5,q:9,k:0},
+  sq:(f,r)=>r*8+f, file:s=>s%8, rank:s=>s>>3,
+  alg:s=>'abcdefgh'[s%8]+((s>>3)+1),
+  fromAlg:a=>(a.charCodeAt(0)-97)+(+a[1]-1)*8,
+  color:p=>!p?'':p===p.toUpperCase()?'w':'b',
+  type:p=>p?p.toLowerCase():'',
+  parse(fen){const[b,turn,cas,ep,hm,fm]=fen.split(' ');const board=Array(64).fill('');let r=7,f=0;
+    for(const c of b){if(c==='/'){r--;f=0}else if(/\d/.test(c))f+=+c;else{board[r*8+f]=c;f++}}
+    return{board,turn,cas:cas==='-'?'':cas,ep:ep==='-'?-1:CH.fromAlg(ep),hm:+hm||0,fm:+fm||1}},
+  fen(p){let s='';for(let r=7;r>=0;r--){let e=0;for(let f=0;f<8;f++){const c=p.board[r*8+f];if(!c)e++;else{if(e){s+=e;e=0}s+=c}}if(e)s+=e;if(r)s+='/'}
+    return `${s} ${p.turn} ${p.cas||'-'} ${p.ep<0?'-':CH.alg(p.ep)} ${p.hm} ${p.fm}`},
+  key:p=>CH.fen(p).split(' ').slice(0,4).join(' '),
+  DN:[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]],
+  DK:[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]],
+  DB:[[1,1],[1,-1],[-1,1],[-1,-1]], DR:[[1,0],[-1,0],[0,1],[0,-1]],
+  attacked(p,s,by){const B=p.board,f=s%8,r=s>>3,up=x=>by==='w'?x.toUpperCase():x;
+    const pr=by==='w'?r-1:r+1;if(pr>=0&&pr<8)for(const df of[-1,1]){const ff=f+df;if(ff>=0&&ff<8&&B[pr*8+ff]===up('p'))return true}
+    for(const[df,dr]of CH.DN){const ff=f+df,rr=r+dr;if(ff>=0&&ff<8&&rr>=0&&rr<8&&B[rr*8+ff]===up('n'))return true}
+    for(const[df,dr]of CH.DK){const ff=f+df,rr=r+dr;if(ff>=0&&ff<8&&rr>=0&&rr<8&&B[rr*8+ff]===up('k'))return true}
+    for(const[dirs,ps]of[[CH.DB,['b','q']],[CH.DR,['r','q']]])for(const[df,dr]of dirs){let ff=f+df,rr=r+dr;
+      while(ff>=0&&ff<8&&rr>=0&&rr<8){const c=B[rr*8+ff];if(c){if(CH.color(c)===by&&ps.includes(CH.type(c)))return true;break}ff+=df;rr+=dr}}
+    return false},
+  kingSq:(p,c)=>p.board.indexOf(c==='w'?'K':'k'),
+  inCheck:(p,c)=>CH.attacked(p,CH.kingSq(p,c),c==='w'?'b':'w'),
+  pseudo(p){const B=p.board,me=p.turn,out=[],add=(from,to,flag,promo)=>out.push({from,to,piece:B[from],cap:flag==='ep'?(me==='w'?'p':'P'):B[to],flag:flag||'',promo:promo||''});
+    for(let s=0;s<64;s++){const c=B[s];if(!c||CH.color(c)!==me)continue;const t=CH.type(c),f=s%8,r=s>>3;
+      if(t==='p'){const d=me==='w'?1:-1,start=me==='w'?1:6,last=me==='w'?7:0,r1=r+d;
+        const push=(to,flag)=>{if((to>>3)===last)for(const q of['q','r','b','n'])add(s,to,flag,me==='w'?q.toUpperCase():q);else add(s,to,flag)};
+        if(r1>=0&&r1<8&&!B[r1*8+f]){push(r1*8+f);if(r===start&&!B[(r+2*d)*8+f])add(s,(r+2*d)*8+f,'double')}
+        for(const df of[-1,1]){const ff=f+df;if(ff<0||ff>7||r1<0||r1>7)continue;const to=r1*8+ff;
+          if(B[to]&&CH.color(B[to])!==me)push(to);else if(to===p.ep)add(s,to,'ep')}}
+      else if(t==='n'||t==='k'){for(const[df,dr]of t==='n'?CH.DN:CH.DK){const ff=f+df,rr=r+dr;if(ff<0||ff>7||rr<0||rr>7)continue;const to=rr*8+ff;if(!B[to]||CH.color(B[to])!==me)add(s,to)}
+        if(t==='k'){const opp=me==='w'?'b':'w',row=me==='w'?0:7,K=me==='w'?'K':'k',Q=me==='w'?'Q':'q';
+          if(s===row*8+4&&!CH.attacked(p,s,opp)){
+            if(p.cas.includes(K)&&!B[row*8+5]&&!B[row*8+6]&&B[row*8+7]===(me==='w'?'R':'r')&&!CH.attacked(p,row*8+5,opp)&&!CH.attacked(p,row*8+6,opp))add(s,row*8+6,'castleK');
+            if(p.cas.includes(Q)&&!B[row*8+3]&&!B[row*8+2]&&!B[row*8+1]&&B[row*8]===(me==='w'?'R':'r')&&!CH.attacked(p,row*8+3,opp)&&!CH.attacked(p,row*8+2,opp))add(s,row*8+2,'castleQ')}}}
+      else{for(const[df,dr]of t==='b'?CH.DB:t==='r'?CH.DR:CH.DB.concat(CH.DR)){let ff=f+df,rr=r+dr;
+        while(ff>=0&&ff<8&&rr>=0&&rr<8){const to=rr*8+ff;if(B[to]){if(CH.color(B[to])!==me)add(s,to);break}add(s,to);ff+=df;rr+=dr}}}}
+    return out},
+  make(p,m){const B=p.board.slice(),me=p.turn,opp=me==='w'?'b':'w';let cas=p.cas;
+    B[m.to]=m.promo||B[m.from];B[m.from]='';
+    if(m.flag==='ep')B[m.to+(me==='w'?-8:8)]='';
+    if(m.flag==='castleK'){const r=me==='w'?0:7;B[r*8+5]=B[r*8+7];B[r*8+7]=''}
+    if(m.flag==='castleQ'){const r=me==='w'?0:7;B[r*8+3]=B[r*8];B[r*8]=''}
+    const t=CH.type(m.piece);if(t==='k')cas=cas.replace(me==='w'?/[KQ]/g:/[kq]/g,'');
+    for(const[s,c]of[[0,'Q'],[7,'K'],[56,'q'],[63,'k']])if(m.from===s||m.to===s)cas=cas.replace(c,'');
+    return{board:B,turn:opp,cas,ep:m.flag==='double'?(m.from+m.to)/2:-1,hm:(t==='p'||m.cap)?0:p.hm+1,fm:p.fm+(me==='b'?1:0)}},
+  legal(p){return CH.pseudo(p).filter(m=>!CH.inCheck(CH.make(p,m),p.turn))},
+  insufficient(p){const pcs=p.board.filter(Boolean).map(c=>c.toLowerCase());if(pcs.some(x=>'pqr'.includes(x)))return false;const minors=pcs.filter(x=>x==='n'||x==='b');return minors.length<=1},
+  /* status given the position and the list of earlier position keys */
+  status(p,keys=[]){const L=CH.legal(p);
+    if(!L.length)return CH.inCheck(p,p.turn)?{over:true,result:p.turn==='w'?'b':'w',reason:'checkmate'}:{over:true,result:'draw',reason:'stalemate'};
+    if(p.hm>=100)return{over:true,result:'draw',reason:'50 moves without a capture or pawn move'};
+    if(CH.insufficient(p))return{over:true,result:'draw',reason:'not enough pieces left to checkmate'};
+    const k=CH.key(p);if(keys.filter(x=>x===k).length>=2)return{over:true,result:'draw',reason:'the same position three times'};
+    return{over:false,check:CH.inCheck(p,p.turn)}},
+  san(p,m){if(m.flag==='castleK')return 'O-O'+CH.checkMark(p,m);if(m.flag==='castleQ')return 'O-O-O'+CH.checkMark(p,m);
+    const t=CH.type(m.piece);let s='';
+    if(t!=='p'){s=t.toUpperCase();const others=CH.legal(p).filter(x=>x.to===m.to&&x.from!==m.from&&x.piece===m.piece);
+      if(others.length){const sf=others.some(x=>x.from%8===m.from%8),sr=others.some(x=>(x.from>>3)===(m.from>>3));s+=!sf?'abcdefgh'[m.from%8]:!sr?((m.from>>3)+1):CH.alg(m.from)}}
+    if(m.cap){if(t==='p')s+='abcdefgh'[m.from%8];s+='x'}
+    s+=CH.alg(m.to);if(m.promo)s+='='+m.promo.toUpperCase();return s+CH.checkMark(p,m)},
+  checkMark(p,m){const n=CH.make(p,m);if(!CH.inCheck(n,n.turn))return '';return CH.legal(n).length?'+':'#'},
+  uci:m=>CH.alg(m.from)+CH.alg(m.to)+(m.promo?m.promo.toLowerCase():''),
+  fromUci(p,u){return CH.legal(p).find(m=>CH.uci(m)===u)||null},
+  perft(p,d){if(!d)return 1;let n=0;for(const m of CH.legal(p))n+=CH.perft(CH.make(p,m),d-1);return n},
+  /* ---- a small brain for hints and warnings ---- */
+  PST_N:[-5,-4,-3,-3,-3,-3,-4,-5,-4,-2,0,0,0,0,-2,-4,-3,0,1,1.5,1.5,1,0,-3,-3,.5,1.5,2,2,1.5,.5,-3,-3,0,1.5,2,2,1.5,0,-3,-3,.5,1,1.5,1.5,1,.5,-3,-4,-2,0,.5,.5,0,-2,-4,-5,-4,-3,-3,-3,-3,-4,-5],
+  evalPos(p){let s=0;for(let i=0;i<64;i++){const c=p.board[i];if(!c)continue;const w=CH.color(c)==='w'?1:-1,t=CH.type(c);let v=CH.VAL[t]*10;
+      if(t==='n'||t==='b'){v+=CH.PST_N[i]*.6;const back=w>0?(i>>3)===0:(i>>3)===7;if(back&&p.fm<16)v-=1.2}
+      if(t==='p'){const adv=w>0?(i>>3)-1:6-(i>>3),f=i%8;v+=f>=2&&f<=5?adv*(f===3||f===4?.9:.4):(p.fm<14?-adv*.4:adv*.2)}
+      if(t==='q'&&p.fm<8){const home=w>0?i===3:i===59;if(!home)v-=1.5}
+      if(t==='k'&&p.fm<30){const home=w>0?(i>>3)===0:(i>>3)===7;v+=home&&(i%8===6||i%8===2)?1.5:home?0:-1.5}
+      s+=w*v}
+    return p.turn==='w'?s:-s},
+  search(p,d,a,b){const L=CH.legal(p);if(!L.length)return CH.inCheck(p,p.turn)?-1000-d:0;if(!d)return CH.evalPos(p);
+    L.sort((x,y)=>(y.cap?CH.VAL[CH.type(y.cap)]:0)-(x.cap?CH.VAL[CH.type(x.cap)]:0));
+    let best=-1e9;for(const m of L){const v=-CH.search(CH.make(p,m),d-1,-b,-Math.max(a,best));if(v>best)best=v;if(best>=b)break}return best},
+  best(p,depth=2){let best=null,bv=-1e9;const L=CH.legal(p);
+    for(const m of L){const v=-CH.search(CH.make(p,m),depth,-1e9,1e9)+(Math.random()*.15);if(v>bv){bv=v;best=m}}return best},
+  /* pieces of colour c that the opponent can win: attacked and either undefended or attacked by something cheaper */
+  hanging(p,c){const out=[],opp=c==='w'?'b':'w';const q={...p,turn:opp,ep:-1};const caps=CH.pseudo(q).filter(m=>m.cap&&CH.type(m.cap)!=='k'&&!CH.inCheck(CH.make(q,m),opp));
+    for(const m of caps){const v=CH.VAL[CH.type(m.cap)],a=CH.VAL[CH.type(m.piece)];const after=CH.make(q,m);
+      const defended=CH.attacked(after,m.to,c);if(!defended||a<v)if(!out.some(o=>o.sq===m.to))out.push({sq:m.to,piece:m.cap,by:m.piece,from:m.from})}
+    return out.sort((x,y)=>CH.VAL[CH.type(y.piece)]-CH.VAL[CH.type(x.piece)])},
+  HOW:{p:'Pawns move one square straight forward (two on their very first move) but capture one square diagonally forward. They never move backwards. A pawn that reaches the far side becomes a Queen (or another piece you choose).',
+       n:'The Knight moves in an L-shape: two squares one way, then one square to the side. It’s the only piece that can jump over others.',
+       b:'The Bishop moves any number of squares diagonally. Each bishop stays on its own colour for the whole game.',
+       r:'The Rook moves any number of squares in a straight line, up, down or sideways. Rooks are strong on open files and the 7th row.',
+       q:'The Queen is the most powerful piece: she moves any number of squares in any straight line or diagonal. Keep her safe; she’s worth 9.',
+       k:'The King moves one square in any direction. He can never move into check. Keep him safe, usually by castling early.'},
+  /* coach: what to say after move m was played from position p (by p.turn) */
+  explain(p,m,nameOf){const n=CH.make(p,m),me=p.turn,opp=n.turn,who=nameOf(me),them=nameOf(opp),out=[];
+    const t=CH.type(m.piece),PN=CH.NAME[t];
+    if(m.flag==='castleK'||m.flag==='castleQ')out.push(`🏰 Castling! ${who}’s King moved two squares and the Rook jumped over to protect it. It’s a great way to make the King safe.`);
+    else if(m.flag==='ep')out.push(`✨ En passant! A pawn that moves two squares can be captured as if it had moved only one, but only straight away.`);
+    else if(m.cap)out.push(`⚔️ ${who}’s ${PN} captured a ${CH.NAME[CH.type(m.cap)]} (worth ${CH.VAL[CH.type(m.cap)]}).`);
+    if(m.promo)out.push(`👑 Promotion! The pawn reached the last row and became a ${CH.NAME[CH.type(m.promo)]}.`);
+    const L=CH.legal(n);
+    if(CH.inCheck(n,opp))out.push(L.length?`⚠️ Check! ${them}’s King is under attack. ${them} must get out of check: move the King, block the attack, or capture the attacker.`:`🏆 Checkmate! ${them}’s King is attacked and can’t escape. ${who} wins!`);
+    else if(!L.length)out.push(`🤝 Stalemate: ${them} has no legal move but isn’t in check, so it’s a draw.`);
+    const hang=CH.hanging(n,me).filter(h=>h.sq===m.to||CH.VAL[CH.type(h.piece)]>=3)[0];
+    if(hang&&L.length)out.push(`👀 Careful: ${who}’s ${CH.NAME[CH.type(hang.piece)]} on ${CH.alg(hang.sq)} can be captured by the ${CH.NAME[CH.type(hang.by)]} on ${CH.alg(hang.from)}.`);
+    if(!out.length&&p.fm<=6){
+      if(t==='p'&&[3,4].includes(m.to%8)&&[3,4].includes(m.to>>3))out.push(`👍 Good start: pawns in the middle control the centre of the board.`);
+      else if((t==='n'||t==='b')&&((me==='w'&&(m.from>>3)===0)||(me==='b'&&(m.from>>3)===7)))out.push(`👍 Nice: bringing out Knights and Bishops early (“developing”) gets your army into the game.`);
+      else if(t==='q'&&p.fm<=3)out.push(`💡 Tip: moving the Queen out very early can make her a target. Bring out Knights and Bishops first.`);}
+    return out},
+  /* coach: what to warn the player about before they move */
+  advise(p,nameOf){const me=p.turn,out=[];
+    if(CH.inCheck(p,me))out.push(`⚠️ ${nameOf(me)}, you’re in check! Only moves that save your King are allowed: the glowing pieces can help.`);
+    const h=CH.hanging(p,me)[0];if(h&&!CH.inCheck(p,me))out.push(`👀 Watch out: your ${CH.NAME[CH.type(h.piece)]} on ${CH.alg(h.sq)} is in danger from the ${CH.NAME[CH.type(h.by)]} on ${CH.alg(h.from)}.`);
+    const opp=me==='w'?'b':'w',wins=CH.hanging({...p},opp)[0];
+    if(wins&&!out.length)out.push(`🎯 Opportunity: you can win their ${CH.NAME[CH.type(wins.piece)]} on ${CH.alg(wins.sq)}. Can you find the capture?`);
+    return out}
+};
+if(typeof module!=='undefined')module.exports=CH;
+
+const GLY={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},glyph=c=>GLY[CH.type(c)]+'\uFE0E';
+let chTutorial=true,chRes=[],chg=null,chSel=-1,chPendingPromo=null,lch=null,lchSel=-1,lchCover=false;
+const chStats=()=>{const w={Stesyl:0,Nigel:0};let d=0;for(const x of chRes){if(x.winner==='draw')d++;else if(w[x.winner]!=null)w[x.winner]++}return{w,d}};
+function renderChScore(){const st=chStats(),h=`<div><b>${st.w.Stesyl}</b><small>Stesyl wins</small></div><div><b>${st.d}</b><small>Draws</small></div><div><b>${st.w.Nigel}</b><small>Nigel wins</small></div>`;$('chScore').innerHTML=h;if($('chScore2'))$('chScore2').innerHTML=h}
+function renderTutBar(){$('chTut').innerHTML=chTutorial?`<span>🎓 Tutorial is on: the coach helps you</span><span style="display:flex;gap:6px"><button class="ghost" data-chl="1">Lesson</button><button class="x" data-tut="off">Turn off</button></span>`
+  :`<span>🎓 Tutorial is off</span><span style="display:flex;gap:6px"><button class="ghost" data-chl="1">Lesson</button><button class="ghost" data-tut="on">Turn on</button></span>`}
+async function setTutorial(on){chTutorial=on;renderTutBar();renderCh();if(LR.ch)LR.ch();try{if(db)await db.doc('config/chess').set({tutorial:on})}catch(e){}}
+$('chTut').addEventListener('click',e=>{const t=e.target.closest('[data-tut]'),l=e.target.closest('[data-chl]');if(t)setTutorial(t.dataset.tut==='on');if(l)openLesson(0)});
+/* ---- lesson ---- */
+const LESSON=[
+ {t:'Welcome to chess ♟︎',p:'Each of you has 16 pieces: a King, a Queen, 2 Rooks, 2 Bishops, 2 Knights and 8 Pawns. White moves first, then you take turns. The goal: trap the other King so it can’t escape. That’s called <b>checkmate</b>.',fen:CH.START},
+ {t:'The King ♚',p:CH.HOW.k,piece:'k'},{t:'The Queen ♛',p:CH.HOW.q,piece:'q'},{t:'The Rook ♜',p:CH.HOW.r,piece:'r'},
+ {t:'The Bishop ♝',p:CH.HOW.b,piece:'b'},{t:'The Knight ♞',p:CH.HOW.n,piece:'n'},{t:'The Pawn ♟︎',p:CH.HOW.p,piece:'p'},
+ {t:'Capturing',p:'You capture by moving onto a square where an enemy piece stands. It’s removed from the board. Pieces have rough values: Pawn 1 · Knight 3 · Bishop 3 · Rook 5 · Queen 9. Try not to give away valuable pieces for cheap ones!'},
+ {t:'Check and checkmate',p:'When a King is attacked it’s in <b>check</b>, and its player must fix it straight away: move the King, block the attack, or capture the attacker. If there’s no way out, it’s <b>checkmate</b> and the game is over. If a player can’t move at all but isn’t in check, it’s a draw (<b>stalemate</b>).',fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',mark:['a8']},
+ {t:'Castling 🏰',p:'Once per game, your King can move two squares towards a Rook, and the Rook jumps to the other side of him. It keeps your King safe. Allowed only if neither piece has moved yet, the squares between are empty, and the King isn’t in check or passing through an attacked square.',fen:'8/8/8/8/8/8/8/R3K2R w KQ - 0 1',castle:true},
+ {t:'Two special pawn rules',p:'<b>Promotion:</b> a pawn that reaches the far side turns into a Queen (or Rook, Bishop or Knight). <b>En passant:</b> if a pawn moves two squares and lands right beside your pawn, you may capture it as if it had moved one, but only on your very next move.'},
+ {t:'Three golden tips 🌟',p:'1. Control the centre with your pawns (e4, d4). 2. Bring out your Knights and Bishops early. 3. Castle to keep your King safe. And before every move, ask: “Is anything of mine under attack?” The coach will help you with this during games.'}];
+let lsI=0;
+function miniBoard(sl){let p;
+  if(sl.piece){const B=Array(64).fill(''),c=sl.piece==='p'?CH.fromAlg('e2'):CH.fromAlg('d4');B[c]=sl.piece.toUpperCase();if(sl.piece==='p'){B[CH.fromAlg('d3')]='p';B[CH.fromAlg('f3')]='p'}
+    p={board:B,turn:'w',cas:'',ep:-1,hm:0,fm:1};const tos=new Set(CH.pseudo(p).filter(m=>m.from===c).map(m=>m.to));
+    return cells(p,tos,new Set(CH.pseudo(p).filter(m=>m.from===c&&m.cap).map(m=>m.to)))}
+  if(sl.fen){p=CH.parse(sl.fen);const tos=new Set(sl.castle?[CH.fromAlg('g1'),CH.fromAlg('c1')]:(sl.mark||[]).map(CH.fromAlg));return cells(p,tos,new Set())}
+  return ''}
+function cells(p,tos,caps){let h='<div class="mini">';for(let r=7;r>=0;r--)for(let f=0;f<8;f++){const i=r*8+f,c=p.board[i];
+  h+=`<span class="${(r+f)%2===0?'d':''}${caps.has(i)?' x':''}">${c?`<b class="pc ${CH.color(c)}" style="color:${CH.color(c)==='w'?'#fff':'#1b1326'};text-shadow:${CH.color(c)==='w'?'0 0 2px #2a1840,0 0 1px #2a1840':'none'}">${glyph(c)}</b>`:tos.has(i)?'<i></i>':''}</span>`}return h+'</div>'}
+function openLesson(i){lsI=i;renderLesson();open('chLesson')}
+function renderLesson(){const sl=LESSON[lsI];$('lsBody').innerHTML=`<h3 id="lsH">${sl.t}</h3>${miniBoard(sl)}<p>${sl.p}</p>`;$('lsCount').textContent=`${lsI+1} / ${LESSON.length}`;$('lsPrev').disabled=lsI===0;$('lsNext').textContent=lsI===LESSON.length-1?'Let’s play!':'Next ›'}
+$('lsPrev').onclick=()=>{if(lsI>0){lsI--;renderLesson()}};
+$('lsNext').onclick=()=>{if(lsI<LESSON.length-1){lsI++;renderLesson()}else close('chLesson')};
+/* ---- board ---- */
+function boardHtml(pos,persp,sel,legal,last,attr){
+  const froms=new Set(legal.map(m=>m.from)),tos=sel>=0?legal.filter(m=>m.from===sel):[],chk=CH.inCheck(pos,pos.turn)?CH.kingSq(pos,pos.turn):-1,L=new Set(last?[last.from,last.to]:[]);let h=`<div class="chb">`;
+  for(let k=0;k<64;k++){const r=persp==='w'?7-(k>>3):k>>3,f=persp==='w'?k%8:7-k%8,i=r*8+f,c=pos.board[i],t=tos.find(m=>m.to===i);
+    h+=`<button class="${(r+f)%2===0?'d':''}${i===sel?' sel':''}${L.has(i)?' last':''}${i===chk?' chk':''}${froms.has(i)?' can':''}" data-${attr}="${i}" ${froms.has(i)||t?'':'tabindex="-1"'} aria-label="${CH.alg(i)}${c?' '+(CH.color(c)==='w'?'white':'black')+' '+CH.NAME[CH.type(c)]:''}">`+
+      (c?`<span class="pc ${CH.color(c)}">${glyph(c)}</span>`:'')+(t?(c?'<span class="ring"></span>':'<span class="dot"></span>'):'')+
+      ((persp==='w'?r===0:r===7)?`<span class="co f">${'abcdefgh'[f]}</span>`:'')+((persp==='w'?f===0:f===7)?`<span class="co r">${r+1}</span>`:'')+'</button>'}
+  return h+'</div>'}
+function coachHtml(pos,sel,lastExplain,nameOf,canAct,who){
+  if(!chTutorial)return '';let h='<div class="coach"><b class="h">🎓 Coach</b>';
+  for(const x of lastExplain||[])h+=`<p>${esc(x)}</p>`;
+  if(canAct){if(sel>=0){const c=pos.board[sel];h+=`<p><b>${CH.NAME[CH.type(c)]}:</b> ${esc(CH.HOW[CH.type(c)])} The dots show where it can go; a ring means you can capture.</p>`}
+    else{for(const x of CH.advise(pos,nameOf))h+=`<p>${esc(x)}</p>`;if(pos.fm===1&&pos.turn==='w')h+=`<p>White moves first. Tap one of your glowing pieces to see where it can go. A good first move is a centre pawn (e2→e4 or d2→d4).</p>`;else h+=`<p>Tap a glowing piece to learn how it moves.</p>`}
+    h+=`<div class="row" style="margin-top:6px"><button class="ghost" data-hint="${who}">💡 Hint</button></div>`}
+  return h+'</div>'}
+function promoPick(color,cb){$('prBtns').innerHTML=['q','r','b','n'].map(t=>`<button data-pr="${t}"><span style="color:${color==='w'?'#fff':'#1b1326'};text-shadow:${color==='w'?'0 0 2px #2a1840,0 0 1px #2a1840':'none'}">${GLY[t]}\uFE0E</span></button>`).join('');open('chPromo');chPendingPromo=cb}
+$('prBtns').addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b||!chPendingPromo)return;const cb=chPendingPromo;chPendingPromo=null;close('chPromo');cb(b.dataset.pr)});
+const resultText=(w,reason,pov)=>w==='draw'?`It’s a draw 🤝 (${reason})`:`${w===pov?'You win':w+' wins'}! 🎉 (${reason})`;
+function afterHtml(){return chTutorial?`<div class="after"><b>How are you feeling about chess?</b><div class="row"><button class="pink" data-tut="keep">Keep the tutorial for the next game</button><button class="ghost" data-tut="off">We’re okay, end the tutorial</button></div></div>`
+  :`<div class="after"><span class="hint">Want the coach back? </span><button class="x" data-tut="on">Turn the tutorial on</button></div>`}
+/* ---- online ---- */
+const chName=c=>chg?(c==='w'?chg.white:other2(chg.white)):'';
+function validCh(d){return d&&typeof d==='object'&&['invite','playing','over','declined','cancelled'].includes(d.state)&&(!d.fen||typeof d.fen==='string'&&d.fen.length<100)&&(!d.white||NAMES.includes(d.white))&&(!d.inviter||NAMES.includes(d.inviter))&&(!d.winner||d.winner==='draw'||NAMES.includes(d.winner))&&Number.isFinite(+d.seq||0)}
+const saveCh=g=>{const{id,...rest}=g;if(room)try{room.emit('ch',rest)}catch(e){}window.olwGame&&window.olwGame('ch',rest);return db.doc('games/chess').set(rest)};
+function takeCh(d){if(!validCh(d))return;if(chg&&(+d.seq||0)<=(+chg.seq||0))return;const prev=chg;chg={...d};onCh(prev)}
+function onCh(prev){renderCh();const g=chg;if(!g||!me)return;
+  if(g.state==='playing'&&(!prev||prev.gid!==g.gid))firstLesson();
+  if(g.state==='invite'&&g.inviter!==me&&g.gid!==localGet('olw-chinv')&&Date.now()-g.at<864e5){localSet('olw-chinv',g.gid);banner(`${g.inviter} challenged you to chess! ♟️`)}
+  if(g.state==='over'&&prev&&prev.state==='playing'&&prev.gid===g.gid){if(g.winner===me){floatHearts();banner('You won at chess! 🎉')}else banner(g.winner==='draw'?'Chess: it’s a draw 🤝':`${g.winner} wins at chess!`)}}
+function startCh(white){const g={seq:(+(chg&&chg.seq)||0)+1,state:'playing',gid:newId('h'),fen:CH.START,keys:[],moves:[],white,turn:white,winner:'',reason:'',last:null,coach:[],inviter:me,at:Date.now()};chg=g;chSel=-1;onCh(null);return saveCh(g)}
+async function chPlay(m){const g=chg,pos=CH.parse(g.fen),nameOf=c=>c==='w'?g.white:other2(g.white),n=CH.make(pos,m),keys=[...(g.keys||[]),CH.key(pos)].slice(-120);
+  const st=CH.status(n,keys),x={...g,seq:(+g.seq||0)+1,fen:CH.fen(n),keys,moves:[...(g.moves||[]),CH.san(pos,m)].slice(-300),turn:partner(),last:{from:m.from,to:m.to},coach:CH.explain(pos,m,nameOf),at:Date.now()};
+  if(st.over){x.state='over';x.winner=st.result==='draw'?'draw':nameOf(st.result);x.reason=st.reason}
+  chSel=-1;const prev=chg;chg=x;onCh(prev);
+  try{await saveCh(x);if(x.state==='over')await db.doc('chesswins/'+x.gid).set({winner:x.winner,at:Date.now()})}catch(e){status('That move didn’t save. Check your connection.')}}
+function renderCh(){const el=$('chBox');if(!el)return;renderTutBar();
+  if(!me){el.innerHTML='<button class="btn" id="chWho" style="width:100%">Tell the app who you are first</button>';return}
+  const P=partner(),g=chg;
+  if(!g||['declined','cancelled'].includes(g.state)||(g.state==='invite'&&Date.now()-g.at>864e5)){
+    el.innerHTML=(g&&g.state==='declined'&&g.inviter===me?`<p class="tttSub">${P} said not now. Try again later 💜</p>`:'')+(chTutorial?`<div class="coach"><b class="h">🎓 New to chess?</b><p>Start with the quick lesson. It takes about 2 minutes and shows how every piece moves.</p><div class="row"><button class="ghost" data-chl="1">Start the lesson</button></div></div>`:'')+
+      `<button class="pink" id="chInvite" style="width:100%;min-height:56px;font-size:18px">Challenge ${P} to chess</button><p class="hint" style="text-align:center">You’ll play white and move first. ${P} gets an alert.</p>`;return}
+  if(g.state==='invite'){el.innerHTML=g.inviter===me?`<p class="tttMsg">Waiting for ${P}…</p>${waBtn(`♟️ ${me} challenged you to chess in our app! Tap to play:`,`Nudge ${P} on WhatsApp`)}<div class="row"><button class="ghost" id="chCancel">Cancel challenge</button></div>`
+      :`<p class="tttMsg">${esc(g.inviter)} challenged you to chess!</p><div class="row"><button class="ghost" id="chDecline">Not now</button><button class="pink" id="chAccept">Let’s play</button></div>`;return}
+  const pos=CH.parse(g.fen),myCol=g.white===me?'w':'b',over=g.state==='over',mine=!over&&g.turn===me,legal=mine?CH.legal(pos):[],nameOf=c=>c==='w'?g.white:other2(g.white);
+  let msg=over?resultText(g.winner,g.reason,me):mine?(CH.inCheck(pos,myCol)?'Your move: you’re in check!':'Your move'):`${P}’s move`;
+  el.innerHTML=`<p class="tttMsg">${msg}</p><p class="tttSub">You play ${myCol==='w'?'white ♔':'black ♚'} · ${P} plays ${myCol==='w'?'black':'white'}</p>`+boardHtml(pos,myCol,chSel,legal,g.last,'cq')+
+    (over?'':coachHtml(pos,chSel,g.coach,nameOf,mine,'on'))+
+    (over?`<div class="row"><button class="pink" id="chAgain">Play again</button></div>`+afterHtml():(!mine?`<div class="row">${waBtn(`😏 Your move in chess, ${P}! Tap to play:`,`Remind ${P} on WhatsApp`)}</div>`:'')+`<div class="row"><button class="x" id="chDraw">Agree a draw</button><button class="x" id="chResign">Give up</button><button class="x" id="chQuit">End (doesn’t count)</button></div>`)+
+    ((g.moves||[]).length?`<details><summary>Moves so far</summary><p class="moves">${g.moves.map((s,i)=>(i%2===0?`<b>${i/2+1}.</b> `:'')+esc(s)).join(' ')}</p></details>`:'');
+}
+$('chBox').addEventListener('click',async e=>{
+  const q=e.target.closest('[data-cq]'),id=e.target.id,hint=e.target.closest('[data-hint]'),tut=e.target.closest('[data-tut]');
+  if(tut){if(tut.dataset.tut==='keep'){banner('The coach will stay with you 🎓');return}setTutorial(tut.dataset.tut==='on');return}
+  if(e.target.closest('[data-chl]')){openLesson(0);return}
+  if(hint&&chg){const pos=CH.parse(chg.fen),m=CH.best(pos,2);if(m){chSel=m.from;renderCh();const box=$('chBox').querySelector('.coach');if(box)box.insertAdjacentHTML('beforeend',`<p>💡 Try moving your ${CH.NAME[CH.type(m.piece)]} from ${CH.alg(m.from)} to ${CH.alg(m.to)}${m.cap?`, capturing a ${CH.NAME[CH.type(m.cap)]}`:''}.</p>`)}return}
+  if(q){const g=chg;if(!g||g.state!=='playing'||g.turn!==me)return;const pos=CH.parse(g.fen),i=+q.dataset.cq,legal=CH.legal(pos);
+    const ms=chSel>=0?legal.filter(m=>m.from===chSel&&m.to===i):[];
+    if(ms.length){if(ms.length>1)promoPick(pos.turn,t=>chPlay(ms.find(m=>CH.type(m.promo)===t)));else chPlay(ms[0]);return}
+    chSel=legal.some(m=>m.from===i)?(chSel===i?-1:i):-1;renderCh();return}
+  if(id==='chWho'){open('meSheet');return}
+  if(!need()||!needMe())return;
+  try{
+    if(id==='chInvite'){const g={seq:(+(chg&&chg.seq)||0)+1,state:'invite',gid:newId('h'),inviter:me,at:Date.now()};chg=g;renderCh();await saveCh(g)}
+    if(id==='chCancel'||id==='chDecline'){chg={...chg,state:id==='chCancel'?'cancelled':'declined',seq:(+chg.seq||0)+1,at:Date.now()};onCh(null);await saveCh(chg)}
+    if(id==='chAccept')await startCh(chg.inviter);
+    if(id==='chAgain')await startCh(chg.white===me?partner():me);
+    const fin=async(winner,reason)=>{const x={...chg,seq:(+chg.seq||0)+1,state:winner==null?'cancelled':'over',winner:winner||'',reason:reason||'',at:Date.now()};chg=x;onCh(null);await saveCh(x);if(x.state==='over')await db.doc('chesswins/'+x.gid).set({winner:x.winner,at:Date.now()})};
+    if(id==='chResign')ask(`Give up this game? It counts as a win for ${partner()}.`,()=>fin(partner(),'resigned'));
+    if(id==='chDraw')ask('Agree a draw? Do this only if you’ve both agreed.',()=>fin('draw','agreed'));
+    if(id==='chQuit')ask('End this game? It won’t count.',()=>fin(null));
+  }catch(err){status('Couldn’t reach the game. Check your connection.')}
+});
+/* ---- offline (one phone) ---- */
+function firstLesson(){if(chTutorial&&!localGet('olw-chlesson')){localSet('olw-chlesson','1');openLesson(0)}}
+function lchNew(white){firstLesson();lch={fen:CH.START,keys:[],moves:[],white,last:null,coach:[],winner:'',reason:''};lchSel=-1;lchCover=false;LR.ch()}
+LR.ch=()=>{const el=$('chLocal');if(!el)return;renderTutBar();
+  if(!lch){el.innerHTML=(chTutorial?`<div class="coach"><b class="h">🎓 New to chess?</b><p>Start with the quick lesson. It takes about 2 minutes.</p><div class="row"><button class="ghost" data-chl="1">Start the lesson</button></div></div>`:'')+
+    `<p class="tttSub">Play together on this phone. The board turns for whoever’s move it is.</p><div class="row"><button class="pink" data-lchs="Stesyl">Stesyl plays white</button><button class="pink" data-lchs="Nigel">Nigel plays white</button></div><p class="localNote">White moves first. Works without internet once the app is open.</p>`;return}
+  const pos=CH.parse(lch.fen),nameOf=c=>c==='w'?lch.white:other2(lch.white),over=!!lch.winner,turnName=nameOf(pos.turn),legal=over?[]:CH.legal(pos);
+  const persp=over?(lch.white===me?'w':'b'):pos.turn;
+  el.innerHTML=`<p class="tttMsg">${over?resultText(lch.winner,lch.reason,''):`${turnName}’s move${CH.inCheck(pos,pos.turn)?' (in check!)':''}`}</p><p class="tttSub">${lch.white} is white · ${other2(lch.white)} is black</p>`+boardHtml(pos,persp,lchSel,legal,lch.last,'lq')+
+    (over?'':coachHtml(pos,lchSel,lch.coach,nameOf,true,'off'))+
+    (over?`<div class="row"><button class="pink" data-lchs="${other2(lch.white)}">Play again</button></div>`+afterHtml():`<div class="row"><button class="x" data-lchr>${turnName} gives up</button><button class="x" data-lchq>End (doesn’t count)</button></div>`)+
+    (lch.moves.length?`<details><summary>Moves so far</summary><p class="moves">${lch.moves.map((s,i)=>(i%2===0?`<b>${i/2+1}.</b> `:'')+esc(s)).join(' ')}</p></details>`:'');
+};
+function lchPlay(m){const pos=CH.parse(lch.fen),nameOf=c=>c==='w'?lch.white:other2(lch.white),n=CH.make(pos,m);lch.keys=[...lch.keys,CH.key(pos)].slice(-120);
+  lch.coach=CH.explain(pos,m,nameOf);lch.moves=[...lch.moves,CH.san(pos,m)];lch.fen=CH.fen(n);lch.last={from:m.from,to:m.to};lchSel=-1;
+  const st=CH.status(n,lch.keys);if(st.over){lch.winner=st.result==='draw'?'draw':nameOf(st.result);lch.reason=st.reason;if(lch.winner!=='draw')floatHearts(8);saveRes('chesswins',{winner:lch.winner})}LR.ch()}
+$('chLocal').addEventListener('click',e=>{const s=e.target.closest('[data-lchs]'),q=e.target.closest('[data-lq]'),hint=e.target.closest('[data-hint]'),tut=e.target.closest('[data-tut]');
+  if(tut){if(tut.dataset.tut==='keep'){banner('The coach will stay with you 🎓');return}setTutorial(tut.dataset.tut==='on');return}
+  if(e.target.closest('[data-chl]')){openLesson(0);return}
+  if(s){lchNew(s.dataset.lchs);return}
+  if(e.target.closest('[data-lchq]')){lch=null;LR.ch();return}
+  if(e.target.closest('[data-lchr]')&&lch){const pos=CH.parse(lch.fen),nameOf=c=>c==='w'?lch.white:other2(lch.white);lch.winner=nameOf(pos.turn==='w'?'b':'w');lch.reason='resigned';saveRes('chesswins',{winner:lch.winner});LR.ch();return}
+  if(!lch||lch.winner)return;const pos=CH.parse(lch.fen);
+  if(hint){const m=CH.best(pos,2);if(m){lchSel=m.from;LR.ch();const box=$('chLocal').querySelector('.coach');if(box)box.insertAdjacentHTML('beforeend',`<p>💡 Try moving the ${CH.NAME[CH.type(m.piece)]} from ${CH.alg(m.from)} to ${CH.alg(m.to)}${m.cap?`, capturing a ${CH.NAME[CH.type(m.cap)]}`:''}.</p>`)}return}
+  if(q){const i=+q.dataset.lq,legal=CH.legal(pos),ms=lchSel>=0?legal.filter(m=>m.from===lchSel&&m.to===i):[];
+    if(ms.length){if(ms.length>1)promoPick(pos.turn,t=>lchPlay(ms.find(m=>CH.type(m.promo)===t)));else lchPlay(ms[0]);return}
+    lchSel=legal.some(m=>m.from===i)?(lchSel===i?-1:i):-1;LR.ch()}});
+
 /* ---------- start ---------- */
-renderTimeline();renderNotes();renderBucket();renderWheel();renderQuizList();renderWyr();renderFirsts();renderSongs();renderBadges();renderScore();renderTTT();renderDr();renderDrScore();renderCc();renderCcScore();applyModes();applyMe();renderCycle();tick();setInterval(tick,1000);route();
+renderTimeline();renderNotes();renderBucket();renderWheel();renderQuizList();renderWyr();renderFirsts();renderSongs();renderBadges();renderScore();renderTTT();renderDr();renderDrScore();renderCc();renderCcScore();renderCh();renderChScore();applyModes();applyMe();renderCycle();tick();setInterval(tick,1000);route();
 setInterval(()=>{renderMoods();renderPings()},60000);
 
 (async()=>{
@@ -2390,6 +2685,7 @@ setInterval(()=>{renderMoods();renderPings()},60000);
       r.on('ttt',m=>{if(!m.sameTab)takeGame(m.data)});
       r.on('dr',m=>{if(!m.sameTab)takeDr(m.data)});
       r.on('cc',m=>{if(!m.sameTab)takeCc(m.data)});
+      r.on('ch',m=>{if(!m.sameTab)takeCh(m.data)});
       r.on('chat',m=>{if(!m.isMe)chatIn(m.data)});
       r.on('read',m=>{const d=m.data;if(!m.isMe&&d&&NAMES.includes(d.from)&&Number.isFinite(+d.at)&&+d.at>(+chatRead[d.from]||0)){chatRead[d.from]=+d.at;if(chatOpen())renderChat()}});
       r.on('typing',m=>{if(!m.isMe&&m.data&&m.data.from===partner())showTyping()});
@@ -2432,6 +2728,9 @@ setInterval(()=>{renderMoods();renderPings()},60000);
     sub('chat',l=>{const fresh=l.length>chat.length;const ids=new Set(l.map(x=>x.id));chat=[...l.filter(x=>typeof x.text==='string'&&NAMES.includes(x.from)).map(cleanMsg),...chat.filter(x=>!ids.has(x.id)&&Date.now()-x.at<30e3)];chatChanged(fresh)});
     sub('unowins',l=>{ccRes=l.filter(x=>x.winner);renderCcScore();renderBadges()});
     db.doc('games/cc').onSnapshot(s=>{if(!s.exists){if(!ccg)onCc(null);return}const d=s.data();if(!ccg||(+d.seq||0)>=(+ccg.seq||0)&&JSON.stringify(d)!==JSON.stringify(ccg)){if(!validCc(d))return;const prev=ccg;ccg=JSON.parse(JSON.stringify(d));onCc(prev)}},()=>{});
+    sub('chesswins',l=>{chRes=l.filter(x=>x.winner);renderChScore();renderBadges()});
+    db.doc('games/chess').onSnapshot(s=>{if(!s.exists){if(!chg)onCh(null);return}const d=s.data();if(!chg||(+d.seq||0)>=(+chg.seq||0)&&JSON.stringify(d)!==JSON.stringify(chg)){if(!validCh(d))return;const prev=chg;chg={...d};onCh(prev)}},()=>{});
+    db.doc('config/chess').onSnapshot(s=>{const d=s.exists?s.data():null;chTutorial=!d||d.tutorial!==false;renderTutBar();renderCh();if(LR.ch&&lch)LR.ch()},()=>{});
     sub('draughtswins',l=>{drRes=l.filter(x=>x.winner);renderDrScore();renderBadges()});
     db.doc('games/draughts').onSnapshot(s=>{if(!s.exists){if(!drg)onDr(null);return}const d=s.data();if(!drg||(+d.seq||0)>=(+drg.seq||0)&&JSON.stringify(d)!==JSON.stringify(drg)){if(!validDr(d))return;const prev=drg;drg={...d};onDr(prev)}},()=>{});
     sub('tttwins',l=>{tttRes=l.filter(x=>x.winner);renderScore();renderBadges()});

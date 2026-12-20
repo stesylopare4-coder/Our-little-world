@@ -147,7 +147,7 @@ function startNear(me,partner){
 let ME='',PARTNER='',lastGameNote={};
 window.olwNotify=(kind,text,link)=>{if(!PARTNER)return;fs.collection('inbox/'+PARTNER+'/items').add({kind,from:ME,text:String(text||'').slice(0,300),link:link||'',at:Date.now()}).catch(()=>{})};
 window.olwGame=(name,st)=>{try{
-  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
+  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash',ch:'chess'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
   if(st.state==='invite'&&st.inviter===ME)t=`challenged you to ${label} 🎮`;
   else if(st.state==='over'&&winner)t=winner==='draw'?`${label}: it’s a draw 🤝`:winner===ME?`won this round of ${label} 🏆`:`${label}: you won! 🎉`;
   else if(st.state==='playing'&&turn===PARTNER)t=`Your move in ${label} ⏰`;

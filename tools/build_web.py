@@ -38,7 +38,7 @@ code = rep(code, "try{await db.doc(`daily/${d}-${me}`).set", "try{"+N+"('daily',
 code = rep(code, "try{await db.doc('moods/'+me).set({e:em,label:l", "try{"+N+"('mood',`is feeling ${l.toLowerCase()} ${em}`,'#home');await db.doc('moods/'+me).set({e:em,label:l")
 code = rep(code, "try{await db.doc('envelopes/'+newId('e')).set(", "try{"+N+"('envelope','sealed a secret envelope for you ✉️','#notes');await db.doc('envelopes/'+newId('e')).set(")
 code = rep(code, "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});", "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});"+N+"('chat',x.text,'#chat');")
-for nm,fn in (('ttt','saveGame'),('dr','saveDr'),('cc','saveCc')):
+for nm,fn in (('ttt','saveGame'),('dr','saveDr'),('cc','saveCc'),('ch','saveCh')):
     a="if(room)try{room.emit('%s',rest)}catch(e){}return db.doc("%nm
     code = rep(code, a, "if(room)try{room.emit('%s',rest)}catch(e){}window.olwGame&&window.olwGame('%s',rest);return db.doc("%(nm,nm))
 # expose a refresh hook so photos re-draw once they've loaded, and let the back button close pop-ups

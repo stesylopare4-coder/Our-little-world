@@ -1,0 +1,38 @@
+  <style>
+  .chb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:440px;margin:0 auto;border-radius:10px;overflow:hidden;border:4px solid var(--deep);position:relative;touch-action:manipulation}
+  .chb button{aspect-ratio:1;min-height:0;padding:0;border-radius:0;display:grid;place-items:center;position:relative;transition:none;background:#f0e6ff;font-weight:400}
+  .chb button.d{background:#a98bd6}
+  .chb .pc{font-size:min(9vw,44px);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+  .chb .pc.w{color:#fff;text-shadow:0 0 1px #2a1840,0 0 1px #2a1840,0 0 2px #2a1840,0 1px 2px #0008}
+  .chb .pc.b{color:#1b1326;text-shadow:0 0 1px #fff8}
+  .chb button.sel{box-shadow:inset 0 0 0 4px #ffd84d}.chb button.last{box-shadow:inset 0 0 0 3px #e2557faa}
+  .chb button.chk{background:radial-gradient(circle,#ff5a5a 0 40%,transparent 75%)}
+  .chb .dot{width:30%;height:30%;border-radius:50%;background:#2a184066}.chb .ring{position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 0 4px #e2557fcc}
+  .chb button.can .pc{filter:drop-shadow(0 0 4px #ffd84d)}
+  .chb .co{position:absolute;font-size:10px;font-weight:800;color:#2a184099;pointer-events:none}.chb .co.f{right:3px;bottom:1px}.chb .co.r{left:3px;top:1px}
+  .coach{background:linear-gradient(135deg,color-mix(in srgb,var(--lav) 60%,var(--card)),var(--card));border:2px solid var(--lav);border-radius:18px;padding:12px 14px;margin:10px 0;font-size:15px}
+  .coach b.h{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:19px;color:var(--deep);margin-bottom:4px}
+  .coach p{margin:4px 0}.coach .row{margin-top:8px}
+  .tutBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:10px;font-weight:800;font-size:14px;color:var(--deep);flex-wrap:wrap}
+  .tutBar button{min-height:38px;font-size:14px;padding:0 12px}
+  .moves{font-size:14px;color:var(--soft);line-height:1.8;word-spacing:4px}
+  .promo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.promo button{min-height:64px;font-size:40px;background:var(--bg);border-radius:16px}
+  .lesson .mini{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(78vw,300px);margin:10px auto;border:3px solid var(--deep);border-radius:8px;overflow:hidden}
+  .lesson .mini span{aspect-ratio:1;background:#f0e6ff;display:grid;place-items:center;font-size:min(7vw,30px);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+  .lesson .mini span.d{background:#a98bd6}.lesson .mini i{width:32%;height:32%;border-radius:50%;background:#e2557fcc;display:block}
+  .lesson .mini span.x{box-shadow:inset 0 0 0 3px #e2557f}
+  .lesson h3{font-size:26px}.lesson p{font-size:16px}
+  .lnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+  .lnav small{color:var(--soft);font-weight:800}
+  .after{background:var(--bg);border-radius:18px;padding:14px;margin-top:10px;text-align:center}
+  </style>
+  <div class="game card" id="g-ch" hidden>
+    <h3>Chess ♟︎</h3>
+    <div class="score" id="chScore"></div>
+    <div class="tutBar" id="chTut"></div>
+    <div class="modeSw" data-mg="ch"><button data-mode="online" aria-pressed="true">📶 Play online</button><button data-mode="local" aria-pressed="false">📴 Play offline</button></div>
+    <div id="chBox"></div><div id="chLocal" hidden></div>
+  </div>
+  <div class="sheet" id="chLesson" hidden><div class="panel lesson" role="dialog" aria-modal="true" aria-labelledby="lsH"><div id="lsBody"></div>
+    <div class="lnav"><button class="ghost" id="lsPrev">‹ Back</button><small id="lsCount"></small><button class="pink" id="lsNext">Next ›</button></div></div></div>
+  <div class="sheet" id="chPromo" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="prH"><h3 id="prH">Your pawn reached the end! Choose a piece</h3><div class="promo" id="prBtns"></div><p class="hint">Most players choose the Queen: she’s the strongest.</p></div></div>

@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -29,6 +31,7 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private ValueCallback<Uri[]> fileCallback;
+    private boolean pendingChat;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -42,9 +45,13 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(online() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (pendingChat) { pendingChat = false; v.evaluateJavascript("setTimeout(function(){window.openChat&&window.openChat()},1800)", null); }
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -71,13 +78,17 @@ public class MainActivity extends Activity {
         });
         askBasics();
         String target = HOME;
-        if (getIntent() != null && "chat".equals(getIntent().getStringExtra("open"))) target = HOME + "#chat";
+        String open0 = getIntent() != null ? getIntent().getStringExtra("open") : null;
+        if (open0 != null && open0.startsWith("#") && !open0.equals("#chat")) target = HOME + open0;
+        pendingChat = "#chat".equals(open0) || "chat".equals(open0);
         if (saved != null) web.restoreState(saved); else web.loadUrl(target);
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if ("chat".equals(i.getStringExtra("open"))) web.evaluateJavascript("window.openChat&&window.openChat()", null);
+        String open = i.getStringExtra("open");
+        if ("chat".equals(open) || "#chat".equals(open)) web.evaluateJavascript("window.openChat&&window.openChat()", null);
+        else if (open != null && open.startsWith("#")) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(open), null);
     }
     @Override protected void onResume() { super.onResume(); inForeground = true; }
     @Override protected void onPause() { super.onPause(); inForeground = false; }
@@ -91,6 +102,14 @@ public class MainActivity extends Activity {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             fileCallback = null;
         }
+    }
+
+    private boolean online() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) { return true; }
     }
 
     private boolean hasFine() {
@@ -128,11 +147,27 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void foreground(boolean fg) { inForeground = fg; }
 
+        @JavascriptInterface public void setAuth(String refreshToken, String me, String partner) {
+            Store st = Store.get(MainActivity.this);
+            st.setUser(me, partner);
+            st.setRefresh(refreshToken);
+            st.setSignedIn(true);
+            runOnUiThread(MainActivity.this::startSharingService);
+        }
+
+        @JavascriptInterface public void signOut() {
+            Store st = Store.get(MainActivity.this);
+            st.setSharing(false);
+            st.setSignedIn(false);
+            runOnUiThread(() -> stopService(new Intent(MainActivity.this, LocationService.class)));
+        }
+
         @JavascriptInterface public void startSharing(String refreshToken, String me, String partner) {
             Store st = Store.get(MainActivity.this);
             st.setUser(me, partner);
             st.setRefresh(refreshToken);
             st.setSharing(true);
+            st.setSignedIn(true);
             runOnUiThread(() -> {
                 if (hasFine()) startSharingService();
                 else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 3);
@@ -141,7 +176,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void stopSharing() {
             Store.get(MainActivity.this).setSharing(false);
-            runOnUiThread(() -> stopService(new Intent(MainActivity.this, LocationService.class)));
+            runOnUiThread(MainActivity.this::startSharingService); // keeps running for alerts, without location
         }
 
         @JavascriptInterface public void requestBackgroundLocation() {

@@ -29,6 +29,18 @@ code = rep(code, "    if(!me)open('meSheet');\n", "")
 # the first app's export belongs there only; the new app gets Import instead
 e0=code.index("/* ================= EXPORT FOR THE NEW APP ================= */");e1=code.index("/* ---------- start ---------- */")
 code=code[:e0]+code[e1:]
+# tell the other person (their phone shows these even when the app is closed)
+N="window.olwNotify&&window.olwNotify"
+code = rep(code, "await db.doc('photos/'+newId('p')).set(", N+"('photo','added a new photo 📸','#photos');await db.doc('photos/'+newId('p')).set(")
+code = rep(code, "try{await db.doc('notes/'+newId('n')).set({text,from:who.note", "try{"+N+"('note','left you a love note 💌','#notes');await db.doc('notes/'+newId('n')).set({text,from:who.note")
+code = rep(code, "try{await db.doc('pings/'+me).set", "try{"+N+"('heart','is thinking of you 💜','#home');await db.doc('pings/'+me).set")
+code = rep(code, "try{await db.doc(`daily/${d}-${me}`).set", "try{"+N+"('daily','answered today’s question 💭','#home');await db.doc(`daily/${d}-${me}`).set")
+code = rep(code, "try{await db.doc('moods/'+me).set({e:em,label:l", "try{"+N+"('mood',`is feeling ${l.toLowerCase()} ${em}`,'#home');await db.doc('moods/'+me).set({e:em,label:l")
+code = rep(code, "try{await db.doc('envelopes/'+newId('e')).set(", "try{"+N+"('envelope','sealed a secret envelope for you ✉️','#notes');await db.doc('envelopes/'+newId('e')).set(")
+code = rep(code, "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});", "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});"+N+"('chat',x.text,'#chat');")
+for nm,fn in (('ttt','saveGame'),('dr','saveDr'),('cc','saveCc')):
+    a="if(room)try{room.emit('%s',rest)}catch(e){}return db.doc("%nm
+    code = rep(code, a, "if(room)try{room.emit('%s',rest)}catch(e){}window.olwGame&&window.olwGame('%s',rest);return db.doc("%(nm,nm))
 # expose a refresh hook so photos re-draw once they've loaded, and let the back button close pop-ups
 k = code.rstrip().rindex("}")
 code = code[:k] + """

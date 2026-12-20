@@ -23,11 +23,11 @@ import org.json.JSONObject;
 
 import java.util.Locale;
 
-/** Runs while location sharing is on: shares this phone's location, watches the distance and new chat messages. */
+/** Runs while signed in: delivers messages and game alerts; when sharing is on, also shares location and watches the distance. */
 public class LocationService extends Service implements LocationListener {
-    static final String CH_SVC = "sharing", CH_NEAR = "near", CH_CHAT = "chat";
-    static final int ID_SVC = 1, ID_NEAR = 2, ID_CHAT = 3;
-    static final long TICK = 60_000L;
+    static final String CH_SVC = "sharing", CH_NEAR = "near", CH_CHAT = "chat", CH_GAME = "games", CH_LOVE = "love";
+    static final int ID_SVC = 1, ID_NEAR = 2, ID_CHAT = 3, ID_GAME = 4;
+    static final long TICK = 45_000L;
 
     private Handler bg;
     private HandlerThread thread;
@@ -50,13 +50,19 @@ public class LocationService extends Service implements LocationListener {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Store st = Store.get(this);
-        Notification n = svcNote("Sharing your location with " + nameOr(st.partner()), "Tap to open");
+        boolean share = st.sharing() && hasLoc();
+        Notification n = share ? svcNote("Sharing your location with " + nameOr(st.partner()), "Tap to open")
+                               : svcNote("Our little world", "Keeping you in the loop 💜");
         try {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(ID_SVC, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            if (Build.VERSION.SDK_INT >= 34) {
+                int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | (share ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
+                startForeground(ID_SVC, n, type);
+            } else if (Build.VERSION.SDK_INT >= 29 && share) startForeground(ID_SVC, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
             else startForeground(ID_SVC, n);
         } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
-        if (!st.sharing()) { stopSelf(); return START_NOT_STICKY; }
-        startLocation();
+        if (!st.signedIn()) { stopSelf(); return START_NOT_STICKY; }
+        if (share) startLocation();
+        else { try { if (lm != null) lm.removeUpdates(this); } catch (Exception ignored) { } last = null; }
         bg.removeCallbacksAndMessages(null);
         bg.post(tick);
         return START_STICKY;
@@ -71,6 +77,11 @@ public class LocationService extends Service implements LocationListener {
     }
 
     private String nameOr(String n) { return n == null || n.isEmpty() ? "your love" : n; }
+
+    private boolean hasLoc() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
 
     private void startLocation() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
@@ -107,10 +118,9 @@ public class LocationService extends Service implements LocationListener {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             Store st = Store.get(LocationService.this);
-            if (!st.sharing()) { stopSelf(); return; }
-            sendLocation();
-            checkPartner();
-            checkChat();
+            if (!st.signedIn()) { stopSelf(); return; }
+            if (st.sharing()) { sendLocation(); checkPartner(); }
+            checkInbox();
             bg.postDelayed(this, TICK);
         }
     };
@@ -151,7 +161,7 @@ public class LocationService extends Service implements LocationListener {
             int prev = st.getInt("band");
             if (fresh && band > prev && band >= 1) {
                 String title = band == 4 ? "Right here! 💞" : band == 3 ? "So close! 😍" : band == 2 ? "Same area 👀" : "Same town 💜";
-                note(CH_NEAR, ID_NEAR, title, st.partner() + " is only " + d + " away", false);
+                note(CH_NEAR, ID_NEAR, title, st.partner() + " is only " + d + " away", "#map");
             }
             if (band != prev && (band > prev || m > bandEdge(prev) * 1.5f)) st.putInt("band", band);
         } catch (Exception ignored) { }
@@ -159,18 +169,29 @@ public class LocationService extends Service implements LocationListener {
 
     private float bandEdge(int band) { return band == 4 ? 50 : band == 3 ? 200 : band == 2 ? 1000 : band == 1 ? 5000 : Float.MAX_VALUE / 2; }
 
-    private void checkChat() {
-        if (MainActivity.inForeground) return;
+    /** New things the other person did (messages, games, notes, hearts…) wait in our inbox; show them, then clear them. */
+    private void checkInbox() {
         Store st = Store.get(this);
+        if (st.me().isEmpty()) return;
         try {
-            JSONObject f = st.getDoc("chatmeta/last");
-            if (f == null) return;
-            String from = Store.str(f, "from"), text = Store.str(f, "text");
-            long at = (long) Store.num(f, "at");
-            if (!from.equals(st.partner()) || at <= st.getLong("chatSeen")) return;
-            st.putLong("chatSeen", at);
-            if (System.currentTimeMillis() - at > 30 * 60_000L) return;
-            note(CH_CHAT, ID_CHAT, from, text, true);
+            org.json.JSONArray docs = st.listDocs("inbox/" + st.me() + "/items?orderBy=at%20desc&pageSize=20");
+            long seen = st.getLong("inboxSeen"), newest = seen;
+            boolean quiet = MainActivity.inForeground;
+            int n = docs.length();
+            for (int k = n - 1; k >= 0; k--) {
+                JSONObject d = docs.getJSONObject(k);
+                JSONObject f = d.optJSONObject("fields");
+                long at = (long) Store.num(f, "at");
+                String kind = Store.str(f, "kind"), from = Store.str(f, "from"), text = Store.str(f, "text"), link = Store.str(f, "link");
+                if (at > seen && !quiet && System.currentTimeMillis() - at < 6 * 3600_000L) {
+                    if ("chat".equals(kind)) note(CH_CHAT, ID_CHAT, from, text, "#chat");
+                    else if ("game".equals(kind)) note(CH_GAME, ID_GAME, from, text, link);
+                    else note(CH_LOVE, 10 + Math.abs(kind.hashCode() % 50), from + " " + text, "Tap to open", link);
+                }
+                newest = Math.max(newest, at);
+                try { st.deleteDoc(d.getString("name")); } catch (Exception ignored) { }
+            }
+            if (newest > seen) st.putLong("inboxSeen", newest);
         } catch (Exception ignored) { }
     }
 
@@ -190,27 +211,33 @@ public class LocationService extends Service implements LocationListener {
         NotificationChannel chat = new NotificationChannel(CH_CHAT, "Messages", NotificationManager.IMPORTANCE_HIGH);
         chat.enableVibration(true);
         nm.createNotificationChannel(chat);
+        NotificationChannel games = new NotificationChannel(CH_GAME, "Games", NotificationManager.IMPORTANCE_HIGH);
+        games.enableVibration(true);
+        nm.createNotificationChannel(games);
+        NotificationChannel love = new NotificationChannel(CH_LOVE, "Hearts, notes and moods", NotificationManager.IMPORTANCE_DEFAULT);
+        nm.createNotificationChannel(love);
     }
 
-    private PendingIntent openApp(boolean chat) {
+    private PendingIntent openApp(String link) {
         Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if (chat) i.putExtra("open", "chat");
-        return PendingIntent.getActivity(this, chat ? 2 : 1, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (link != null && !link.isEmpty()) i.putExtra("open", link);
+        int code = link == null ? 1 : 100 + Math.abs(link.hashCode() % 1000);
+        return PendingIntent.getActivity(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private Notification svcNote(String title, String text) {
         return new Notification.Builder(this, CH_SVC)
             .setSmallIcon(R.drawable.ic_stat).setColor(0xFFE2557F)
             .setContentTitle(title).setContentText(text)
-            .setOngoing(true).setContentIntent(openApp(false)).build();
+            .setOngoing(true).setContentIntent(openApp(null)).build();
     }
 
-    private void note(String ch, int id, String title, String text, boolean chat) {
+    private void note(String ch, int id, String title, String text, String link) {
         Notification n = new Notification.Builder(this, ch)
             .setSmallIcon(R.drawable.ic_stat).setColor(0xFFE2557F)
             .setContentTitle(title).setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
-            .setAutoCancel(true).setContentIntent(openApp(chat)).build();
+            .setAutoCancel(true).setContentIntent(openApp(link)).build();
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(id, n);
     }
 }

@@ -82,7 +82,7 @@ g('gUp').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase(),p=g('gPw'
 g('gForgot').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase();if(!allowed(e)){gmsg('Type your email first.');return}try{await auth.sendPasswordResetEmail(e);gmsg('Check your email for a reset link.',true)}catch(err){gmsg(nice(err))}};
 g('gVDone').onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);begin(auth.currentUser)}else g('gVMsg').textContent='Not confirmed yet. Tap the link in the email first.'};
 g('gVAgain').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();g('gVMsg').textContent='Sent! Check your inbox and spam.'}catch(e){g('gVMsg').textContent=nice(e)}};
-const signOut=async()=>{if(NA)try{NA.stopSharing()}catch(e){}try{localStorage.removeItem('olw-me')}catch(e){}await auth.signOut();location.reload()};
+const signOut=async()=>{if(NA)try{NA.signOut?NA.signOut():NA.stopSharing()}catch(e){}try{localStorage.removeItem('olw-me')}catch(e){}await auth.signOut();location.reload()};
 g('gVOut').onclick=signOut;
 auth.onAuthStateChanged(u=>{
   if(!u){gate('gLogin');return}
@@ -100,7 +100,9 @@ function begin(u){
   readyRes();
   if(g('signedAs'))g('signedAs').textContent=`Signed in as ${me} (${u.email})`;
   if(g('olwSignOut'))g('olwSignOut').onclick=signOut;
-  if(NA)try{NA.setUser(me,partner)}catch(e){}
+  ME=me;PARTNER=partner;
+  if(NA){try{if(NA.setAuth)NA.setAuth(u.refreshToken,me,partner);else NA.setUser(me,partner)}catch(e){}
+    if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
 }
@@ -141,6 +143,16 @@ function startNear(me,partner){
   g('nBg').onclick=()=>{try{NA.requestBackgroundLocation()}catch(e){}};
   g('nBatt').onclick=()=>{try{NA.openBatterySettings()}catch(e){}};
 }
+/* ---------- alerts for the other phone ---------- */
+let ME='',PARTNER='',lastGameNote={};
+window.olwNotify=(kind,text,link)=>{if(!PARTNER)return;fs.collection('inbox/'+PARTNER+'/items').add({kind,from:ME,text:String(text||'').slice(0,300),link:link||'',at:Date.now()}).catch(()=>{})};
+window.olwGame=(name,st)=>{try{
+  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
+  if(st.state==='invite'&&st.inviter===ME)t=`challenged you to ${label} 🎮`;
+  else if(st.state==='over'&&winner)t=winner==='draw'?`${label}: it’s a draw 🤝`:winner===ME?`won this round of ${label} 🏆`:`${label}: you won! 🎉`;
+  else if(st.state==='playing'&&turn===PARTNER)t=`Your move in ${label} ⏰`;
+  if(!t)return;const key=name+t;if(Date.now()-(lastGameNote[key]||0)<15000)return;lastGameNote[key]=Date.now();
+  window.olwNotify('game',t,'#play')}catch(e){}};
 /* ---------- import from the first app ---------- */
 function startImport(me){
   const inp=g('impFile');if(!inp)return;const st=t=>g('impStatus').textContent=t;

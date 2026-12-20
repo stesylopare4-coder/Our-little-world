@@ -36,6 +36,8 @@ public class Store {
     void setRefresh(String t) { if (t != null && !t.isEmpty()) p.edit().putString("refresh", t).apply(); }
     void setSharing(boolean on) { p.edit().putBoolean("sharing", on).apply(); }
     boolean sharing() { return p.getBoolean("sharing", false); }
+    void setSignedIn(boolean on) { p.edit().putBoolean("signedIn", on).apply(); }
+    boolean signedIn() { return p.getBoolean("signedIn", false) && !p.getString("refresh", "").isEmpty(); }
     int getInt(String k) { return p.getInt(k, -1); }
     void putInt(String k, int v) { p.edit().putInt(k, v).apply(); }
     long getLong(String k) { return p.getLong(k, 0); }
@@ -66,6 +68,16 @@ public class Store {
     void setDoc(String path, JSONObject fields) throws Exception {
         JSONObject body = new JSONObject().put("fields", fields);
         http("PATCH", DOCS + path, body.toString(), "application/json", token());
+    }
+
+    org.json.JSONArray listDocs(String path) throws Exception {
+        String r = http("GET", DOCS + path, null, null, token());
+        org.json.JSONArray a = new JSONObject(r).optJSONArray("documents");
+        return a == null ? new org.json.JSONArray() : a;
+    }
+
+    void deleteDoc(String fullName) throws Exception {
+        http("DELETE", "https://firestore.googleapis.com/v1/" + fullName, null, null, token());
     }
 
     static double num(JSONObject f, String k) {

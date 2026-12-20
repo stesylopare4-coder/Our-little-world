@@ -920,7 +920,7 @@ g('gUp').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase(),p=g('gPw'
 g('gForgot').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase();if(!allowed(e)){gmsg('Type your email first.');return}try{await auth.sendPasswordResetEmail(e);gmsg('Check your email for a reset link.',true)}catch(err){gmsg(nice(err))}};
 g('gVDone').onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);begin(auth.currentUser)}else g('gVMsg').textContent='Not confirmed yet. Tap the link in the email first.'};
 g('gVAgain').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();g('gVMsg').textContent='Sent! Check your inbox and spam.'}catch(e){g('gVMsg').textContent=nice(e)}};
-const signOut=async()=>{if(NA)try{NA.stopSharing()}catch(e){}try{localStorage.removeItem('olw-me')}catch(e){}await auth.signOut();location.reload()};
+const signOut=async()=>{if(NA)try{NA.signOut?NA.signOut():NA.stopSharing()}catch(e){}try{localStorage.removeItem('olw-me')}catch(e){}await auth.signOut();location.reload()};
 g('gVOut').onclick=signOut;
 auth.onAuthStateChanged(u=>{
   if(!u){gate('gLogin');return}
@@ -938,7 +938,9 @@ function begin(u){
   readyRes();
   if(g('signedAs'))g('signedAs').textContent=`Signed in as ${me} (${u.email})`;
   if(g('olwSignOut'))g('olwSignOut').onclick=signOut;
-  if(NA)try{NA.setUser(me,partner)}catch(e){}
+  ME=me;PARTNER=partner;
+  if(NA){try{if(NA.setAuth)NA.setAuth(u.refreshToken,me,partner);else NA.setUser(me,partner)}catch(e){}
+    if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
 }
@@ -979,6 +981,16 @@ function startNear(me,partner){
   g('nBg').onclick=()=>{try{NA.requestBackgroundLocation()}catch(e){}};
   g('nBatt').onclick=()=>{try{NA.openBatterySettings()}catch(e){}};
 }
+/* ---------- alerts for the other phone ---------- */
+let ME='',PARTNER='',lastGameNote={};
+window.olwNotify=(kind,text,link)=>{if(!PARTNER)return;fs.collection('inbox/'+PARTNER+'/items').add({kind,from:ME,text:String(text||'').slice(0,300),link:link||'',at:Date.now()}).catch(()=>{})};
+window.olwGame=(name,st)=>{try{
+  const label={ttt:'tic-tac-toe',dr:'draughts',cc:'Colour Clash'}[name],turn=name==='cc'?(st.g&&st.g.turn):st.turn,winner=name==='cc'?(st.g&&st.g.winner):st.winner;let t='';
+  if(st.state==='invite'&&st.inviter===ME)t=`challenged you to ${label} 🎮`;
+  else if(st.state==='over'&&winner)t=winner==='draw'?`${label}: it’s a draw 🤝`:winner===ME?`won this round of ${label} 🏆`:`${label}: you won! 🎉`;
+  else if(st.state==='playing'&&turn===PARTNER)t=`Your move in ${label} ⏰`;
+  if(!t)return;const key=name+t;if(Date.now()-(lastGameNote[key]||0)<15000)return;lastGameNote[key]=Date.now();
+  window.olwNotify('game',t,'#play')}catch(e){}};
 /* ---------- import from the first app ---------- */
 function startImport(me){
   const inp=g('impFile');if(!inp)return;const st=t=>g('impStatus').textContent=t;
@@ -1142,7 +1154,7 @@ $('file').onchange=()=>{picked=[...$('file').files];$('prev').innerHTML=picked.m
 $('doAdd').onclick=async()=>{
   if(!picked.length){$('addStatus').textContent='Choose at least one photo first.';return}
   const date=$('pdate').value||ymd(new Date()),caption=$('pcap').value.trim();$('doAdd').disabled=true;
-  try{for(let i=0;i<picked.length;i++){$('addStatus').textContent=`Saving ${i+1} of ${picked.length}…`;const id=await upload(picked[i]);await db.doc('photos/'+newId('p')).set({assetId:id,date,caption,created:Date.now()})}close('addSheet')}
+  try{for(let i=0;i<picked.length;i++){$('addStatus').textContent=`Saving ${i+1} of ${picked.length}…`;const id=await upload(picked[i]);window.olwNotify&&window.olwNotify('photo','added a new photo 📸','#photos');await db.doc('photos/'+newId('p')).set({assetId:id,date,caption,created:Date.now()})}close('addSheet')}
   catch(err){$('addStatus').textContent='Something went wrong: '+(err&&err.message||'please try again.')}
   $('doAdd').disabled=false;
 };
@@ -1226,7 +1238,7 @@ $('openNote').onclick=()=>{
 };
 $('saveNote').onclick=async()=>{
   const text=$('noteText').value.trim();if(!text||!need())return;$('saveNote').disabled=true;
-  try{await db.doc('notes/'+newId('n')).set({text,from:who.note,created:Date.now()});$('noteText').value='';$('saveNote').textContent='In the jar! 💜';setTimeout(()=>$('saveNote').textContent='Drop it in the jar 💌',1800)}
+  try{window.olwNotify&&window.olwNotify('note','left you a love note 💌','#notes');await db.doc('notes/'+newId('n')).set({text,from:who.note,created:Date.now()});$('noteText').value='';$('saveNote').textContent='In the jar! 💜';setTimeout(()=>$('saveNote').textContent='Drop it in the jar 💌',1800)}
   catch(e){status('Could not save the note. Try again.')}
   $('saveNote').disabled=false;
 };
@@ -1376,7 +1388,7 @@ function renderMoods(){
 const moodBtn=([e,l])=>`<button data-mood="${l}" aria-label="${l}">${e}<small>${l}</small></button>`;
 $('moodPick').innerHTML=MOODS.slice(0,8).map(moodBtn).join('');
 $('moodMore').innerHTML=MOODS.slice(8).map(moodBtn).join('');
-async function saveMood(em,l){if(!need()||!needMe())return;try{await db.doc('moods/'+me).set({e:em,label:l,at:Date.now()});$('moodDet').open=false}catch(err){status('Could not save your mood.')}}
+async function saveMood(em,l){if(!need()||!needMe())return;try{window.olwNotify&&window.olwNotify('mood',`is feeling ${l.toLowerCase()} ${em}`,'#home');await db.doc('moods/'+me).set({e:em,label:l,at:Date.now()});$('moodDet').open=false}catch(err){status('Could not save your mood.')}}
 for(const id of['moodPick','moodMore'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const m=MOODS.find(x=>x[1]===b.dataset.mood);if(m)saveMood(m[0],m[1])});
 $('moodOwn').onclick=()=>{const em=[...$('moodE').value.trim()].slice(0,8).join(''),l=$('moodL').value.trim().slice(0,24);if(!em&&!l)return;saveMood(em||'💜',l||'Feeling something');$('moodE').value='';$('moodL').value=''};
 
@@ -1395,7 +1407,7 @@ function renderPings(){
 $('heartBtn').onclick=async()=>{if(!need()||!needMe())return;
   const cur=pingDocs[me]||{};
   const at=Date.now();if(room)try{room.emit('heart',{from:me,to:partner(),at})}catch(e){}
-  try{await db.doc('pings/'+me).set({to:partner(),at,count:(cur.count||0)+1});floatHearts(6);$('heartBtn').textContent='Sent! 💜';setTimeout(()=>{$('heartBtn').textContent=`Send ${partner()} a heart 💜`},1800)}
+  try{window.olwNotify&&window.olwNotify('heart','is thinking of you 💜','#home');await db.doc('pings/'+me).set({to:partner(),at,count:(cur.count||0)+1});floatHearts(6);$('heartBtn').textContent='Sent! 💜';setTimeout(()=>{$('heartBtn').textContent=`Send ${partner()} a heart 💜`},1800)}
   catch(e){status('Could not send the heart.')}};
 
 /* ================= DAILY QUESTION ================= */
@@ -1420,7 +1432,7 @@ function renderDaily(){
 $('dqBox').addEventListener('click',async e=>{
   if(e.target.id==='dqWho'){open('meSheet');return}
   if(e.target.id!=='dqSave')return;const ans=$('dqA').value.trim();if(!ans||!need()||!needMe())return;
-  const d=ymd(todayD());try{await db.doc(`daily/${d}-${me}`).set({date:d,by:me,ans,at:Date.now()})}catch(err){status('Could not save your answer.')}});
+  const d=ymd(todayD());try{window.olwNotify&&window.olwNotify('daily','answered today’s question 💭','#home');await db.doc(`daily/${d}-${me}`).set({date:d,by:me,ans,at:Date.now()})}catch(err){status('Could not save your answer.')}});
 
 /* ================= SLIDESHOW ================= */
 const ss={i:0,list:[],timer:null,paused:false};
@@ -1450,7 +1462,7 @@ $('envIn').addEventListener('click',e=>{const b=e.target.closest('[data-env]');c
   $('envShow').innerHTML=`<div class="note"><span id="envTxt">${esc(x.text)}</span><small>— ${esc(x.from)}, sealed ${esc(fmtShort(new Date(x.created||0)))}</small></div><button class="say" data-say="envTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;floatHearts(8)});
 $('envOut').addEventListener('click',e=>{const b=e.target.closest('[data-envdel]');if(b)ask('Delete this envelope?',()=>delDoc('envelopes/'+b.dataset.envdel))});
 $('envSave').onclick=async()=>{const text=$('envText').value.trim(),open_=$('envDate').value;if(!text||!open_||!need()||!needMe())return;
-  try{await db.doc('envelopes/'+newId('e')).set({from:me,to:partner(),text,open:open_,created:Date.now()});$('envText').value='';$('envDate').value='';banner(`Sealed for ${partner()} ✉️`)}catch(e){status('Could not seal the envelope.')}};
+  try{window.olwNotify&&window.olwNotify('envelope','sealed a secret envelope for you ✉️','#notes');await db.doc('envelopes/'+newId('e')).set({from:me,to:partner(),text,open:open_,created:Date.now()});$('envText').value='';$('envDate').value='';banner(`Sealed for ${partner()} ✉️`)}catch(e){status('Could not seal the envelope.')}};
 
 /* ================= AI HELPERS ================= */
 let sample=null,tts=null;
@@ -1529,7 +1541,7 @@ function renderScore(){
   $('tttStreak').textContent=st.cur&&st.run>1?`${st.cur} is on a ${st.run}-game winning streak 🔥`:st.cur?`${st.cur} won the last game`:'No games yet. Challenge each other in Play!';
 }
 let room=null;
-const saveGame=g=>{const{id,...rest}=g;if(room)try{room.emit('ttt',rest)}catch(e){}return db.doc('games/ttt').set(rest)};
+const saveGame=g=>{const{id,...rest}=g;if(room)try{room.emit('ttt',rest)}catch(e){}window.olwGame&&window.olwGame('ttt',rest);return db.doc('games/ttt').set(rest)};
 const NAMES=['Stesyl','Nigel'];
 function validGame(d){return d&&typeof d==='object'&&['invite','playing','over','declined','cancelled'].includes(d.state)&&Array.isArray(d.board)&&d.board.length<=9&&d.board.every(c=>c===''||NAMES.includes(c))
   &&(!d.turn||NAMES.includes(d.turn))&&(!d.x||NAMES.includes(d.x))&&(!d.inviter||NAMES.includes(d.inviter))&&(!d.winner||d.winner==='draw'||NAMES.includes(d.winner))&&(!d.line||(Array.isArray(d.line)&&d.line.every(n=>Number.isInteger(n)&&n>=0&&n<9)))&&Number.isFinite(+d.seq||0)}
@@ -1804,7 +1816,7 @@ function drStats(){const w={Stesyl:0,Nigel:0};let d=0;for(const x of drRes){if(x
 function renderDrScore(){const st=drStats(),h=`<div><b>${st.w.Stesyl}</b><small>Stesyl wins</small></div><div><b>${st.d}</b><small>Draws</small></div><div><b>${st.w.Nigel}</b><small>Nigel wins</small></div>`;$('drScore').innerHTML=h;$('drScore2').innerHTML=h}
 function validDr(d){return d&&typeof d==='object'&&['invite','playing','over','declined','cancelled'].includes(d.state)&&(d.state!=='playing'&&d.state!=='over'||(typeof d.board==='string'&&/^[.wbWB]{100}$/.test(d.board)))
   &&(!d.turn||NAMES.includes(d.turn))&&(!d.white||NAMES.includes(d.white))&&(!d.inviter||NAMES.includes(d.inviter))&&(!d.winner||d.winner==='draw'||NAMES.includes(d.winner))&&Number.isFinite(+d.seq||0)}
-const saveDr=g=>{const{id,...rest}=g;if(room)try{room.emit('dr',rest)}catch(e){}return db.doc('games/draughts').set(rest)};
+const saveDr=g=>{const{id,...rest}=g;if(room)try{room.emit('dr',rest)}catch(e){}window.olwGame&&window.olwGame('dr',rest);return db.doc('games/draughts').set(rest)};
 function takeDr(d){if(!validDr(d))return;if(drg&&(+d.seq||0)<=(+drg.seq||0))return;const prev=drg;drg={...d};onDr(prev)}
 function startDr(white){const g={seq:(+(drg&&drg.seq)||0)+1,state:'playing',gid:newId('d'),board:DR.start(),white,turn:white,winner:'',last:null,inviter:me,at:Date.now()};drg=g;drSel=-1;onDr(null);return saveDr(g)}
 function renderDr(){
@@ -1991,7 +2003,7 @@ function validCc(d){if(!d||typeof d!=='object'||!['invite','playing','over','dec
     const arrs=[...Object.values(g.hands),g.deck,g.discard];if(!arrs.every(a=>Array.isArray(a)&&a.every(x=>typeof x==='string'&&CARD_RE.test(x))))return false;
     if(g.turn&&!NAMES.includes(g.turn))return false;if(g.winner&&!NAMES.includes(g.winner))return false;if(g.colour&&!CC.COLS.includes(g.colour))return false}
   return true}
-const saveCc=x=>{const{id,...rest}=x;if(room)try{room.emit('cc',rest)}catch(e){}return db.doc('games/cc').set(rest)};
+const saveCc=x=>{const{id,...rest}=x;if(room)try{room.emit('cc',rest)}catch(e){}window.olwGame&&window.olwGame('cc',rest);return db.doc('games/cc').set(rest)};
 function takeCc(d){if(!validCc(d))return;if(ccg&&(+d.seq||0)<=(+ccg.seq||0))return;const prev=ccg;ccg=JSON.parse(JSON.stringify(d));onCc(prev)}
 function ccFx(k,victim){const t=FXT[k];if(!t||matchMedia('(prefers-reduced-motion:reduce)').matches)return;$('ccFx').innerHTML=`<b>${esc(t)}</b>`;setTimeout(()=>{$('ccFx').innerHTML=''},1300);if(victim){const b=$('ccBox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}
 function onCc(prev){
@@ -2354,7 +2366,7 @@ async function sendChat(text){text=String(text||'').trim().slice(0,500);if(!text
   if(chatEditing){const x=chat.find(m=>m.id===chatEditing);chatEditing='';$('editBar').hidden=true;if(x&&!x.deleted&&x.text!==text){Object.assign(x,{text,edited:true});saveMsg({...x})}else renderChat();return}
   const x={id:newId('c'),from:me,text,at:Date.now()};chat.push(x);chatChanged(false);if(chatOpen())renderChat();
   if(room)try{room.emit('chat',x)}catch(e){}
-  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});
+  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});window.olwNotify&&window.olwNotify('chat',x.text,'#chat');
   try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at})}catch(e){status('Message didn’t send. Check your connection.')}}
 $('msgToast').onclick=()=>{$('msgToast').hidden=true;$('chatFab').click()};
 $('chatFab').onclick=()=>{if(!me){open('meSheet');return}open('chatSheet');$('chatBadge').hidden=true;renderOnline();renderChat();$('chatList').scrollTop=1e9;markChatRead()};

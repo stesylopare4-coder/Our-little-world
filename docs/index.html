@@ -995,10 +995,21 @@ function startNear(me,partner){
   const bearing=(a,b)=>{const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return Math.atan2(y,x)};
   const fmt=m=>m<1000?Math.round(m)+' m':m<10000?(m/1000).toFixed(2)+' km':m<100000?(m/1000).toFixed(1)+' km':Math.round(m/1000).toLocaleString('en-GB')+' km';
   const ago=t=>{const s=(Date.now()-t)/1e3;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago'};
+  /* town names: looked up from OpenStreetMap, cached per ~1 km square */
+  const towns={},asking={};
+  const cell=x=>x.lat.toFixed(2)+','+x.lng.toFixed(2);
+  const pick=a=>{if(!a)return '';const place=a.city||a.town||a.village||a.hamlet||a.municipality||a.county||a.state_district||a.state||'',area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return area&&place&&area!==place?area+', '+place:(place||area)};
+  async function town(x){const k=cell(x);if(towns[k]!=null)return towns[k];
+    try{const c=localStorage.getItem('olw-town-'+k);if(c){towns[k]=c;return c}}catch(e){}
+    if(asking[k])return '';asking[k]=1;let name='';
+    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${x.lat}&lon=${x.lng}`);if(r.ok)name=pick((await r.json()).address)}catch(e){}
+    if(!name)try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${x.lat}&longitude=${x.lng}&localityLanguage=en`);if(r.ok){const d=await r.json();name=[d.locality,d.city].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ')||d.principalSubdivision||''}}catch(e){}
+    asking[k]=0;if(name){towns[k]=name;try{localStorage.setItem('olw-town-'+k,name)}catch(e){}render()}return name}
+  const where=(x,who)=>{if(!x)return 'Not shared yet';const t=towns[cell(x)];if(t==null)town(x);const e=String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');return (t?`📍 ${e}`:'📍 Finding town…')+`<br><small style="display:inline;font-size:12px">Updated ${ago(x.at)}</small>`};
   g('nThemLbl').textContent=partner;g('nApp').hidden=!NA;g('nWeb').hidden=!!NA;
   function render(){
     const a=locs[me],b=locs[partner],r=g('nRadar');r.querySelectorAll('.ndot').forEach(d=>d.remove());
-    g('nMeAt').textContent=a?`Updated ${ago(a.at)}`:'Not shared yet';g('nThemAt').textContent=b?`Updated ${ago(b.at)}`:'Not shared yet';
+    g('nMeAt').innerHTML=where(a);g('nThemAt').innerHTML=where(b);
     if(!a||!b){g('nBig').textContent='–';g('nSub').textContent=!a?'turn on sharing below':`waiting for ${partner}`;r.className='radar';g('nMsg').textContent='';return}
     const m=dist(a,b),band=m<=50?4:m<=200?3:m<=1000?2:m<=5000?1:0;
     g('nBig').textContent=fmt(m);g('nSub').textContent='apart';r.className='radar'+(band>=3?' close':band>=2?' near':'');

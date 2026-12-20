@@ -3,10 +3,15 @@
   .radar .core{position:absolute;inset:0;border-radius:50%}
   .radar.near .core{animation:nblink 1.1s ease-in-out infinite}.radar.close .core{animation:nblink .6s ease-in-out infinite}
   @keyframes nblink{0%,100%{box-shadow:0 0 0 0 #e2557f00}50%{box-shadow:0 0 0 18px #e2557f55,inset 0 0 60px #e2557f55}}
-  .ndist{text-align:center;position:relative;z-index:1}
+  .ndist{text-align:center;position:relative;z-index:1;transform:translateY(-62px)}
   .ndist b{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:clamp(44px,14vw,64px);line-height:1;color:var(--deep)}
   .ndist span{font-weight:800;color:var(--soft);font-size:14px}
-  .ndot{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid var(--card);transform:translate(-50%,-50%);box-shadow:0 2px 6px #0004;z-index:2;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+  .ndot{position:absolute;width:40px;height:40px;min-height:40px;padding:0;cursor:pointer;animation:ntap 2.4s ease-in-out infinite;border-radius:50%;border:3px solid var(--card);transform:translate(-50%,-50%);box-shadow:0 2px 6px #0004;z-index:2;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:800}
+  @keyframes ntap{0%,100%{box-shadow:0 2px 6px #0004}50%{box-shadow:0 0 0 8px #e2557f33,0 2px 6px #0004}}
+  .nplace{position:relative;background:var(--bg);border-radius:18px;padding:12px 14px;margin:0 0 10px}
+  .nplace .nbig{font-family:"DM Serif Display",serif;font-size:28px;color:var(--deep);margin:0 0 6px;line-height:1.1}
+  .nplace dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:15px}.nplace dt{color:var(--soft);font-weight:800}.nplace dd{margin:0}
+  .nplace .nclose{position:absolute;right:8px;top:8px;min-height:36px;width:36px;padding:0}
   .ndot.me{background:var(--deep)}.ndot.them{background:var(--acc)}
   .nearMsg{text-align:center;font-family:"DM Serif Display",serif;font-size:24px;min-height:30px;margin:0 0 8px}
   .nwho{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -20,6 +25,8 @@
   <div class="card">
     <div class="radar" id="nRadar"><span class="core"></span><div class="ndist"><b id="nBig">–</b><span id="nSub">apart</span></div></div>
     <p class="nearMsg" id="nMsg" aria-live="polite"></p>
+    <p class="hint" style="text-align:center;margin:-4px 0 8px">Tap a letter to see which town they’re in</p>
+    <div class="nplace" id="nPlace" hidden aria-live="polite"></div>
     <div class="nwho"><div><small>You</small><span id="nMeAt">Not shared yet</span></div><div><small id="nThemLbl">Them</small><span id="nThemAt">Not shared yet</span></div></div>
   </div>
   <div class="card">

@@ -116,27 +116,46 @@ function startNear(me,partner){
   const bearing=(a,b)=>{const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return Math.atan2(y,x)};
   const fmt=m=>m<1000?Math.round(m)+' m':m<10000?(m/1000).toFixed(2)+' km':m<100000?(m/1000).toFixed(1)+' km':Math.round(m/1000).toLocaleString('en-GB')+' km';
   const ago=t=>{const s=(Date.now()-t)/1e3;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago'};
-  /* town names: looked up from OpenStreetMap, cached per ~1 km square */
-  const towns={},asking={};
-  const cell=x=>x.lat.toFixed(2)+','+x.lng.toFixed(2);
-  const pick=a=>{if(!a)return '';const place=a.city||a.town||a.village||a.hamlet||a.municipality||a.county||a.state_district||a.state||'',area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';return area&&place&&area!==place?area+', '+place:(place||area)};
-  async function town(x){const k=cell(x);if(towns[k]!=null)return towns[k];
-    try{const c=localStorage.getItem('olw-town-'+k);if(c){towns[k]=c;return c}}catch(e){}
-    if(asking[k])return '';asking[k]=1;let name='';
-    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${x.lat}&lon=${x.lng}`);if(r.ok)name=pick((await r.json()).address)}catch(e){}
-    if(!name)try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${x.lat}&longitude=${x.lng}&localityLanguage=en`);if(r.ok){const d=await r.json();name=[d.locality,d.city].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ')||d.principalSubdivision||''}}catch(e){}
-    asking[k]=0;if(name){towns[k]=name;try{localStorage.setItem('olw-town-'+k,name)}catch(e){}render()}return name}
-  const where=(x,who)=>{if(!x)return 'Not shared yet';const t=towns[cell(x)];if(t==null)town(x);const e=String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');return (t?`📍 ${e}`:'📍 Finding town…')+`<br><small style="display:inline;font-size:12px">Updated ${ago(x.at)}</small>`};
+  /* place names: looked up from OpenStreetMap (street level), cached per ~100 m square */
+  const towns={},asking={},failed={};let shown='';
+  const cell=x=>(+x.lat).toFixed(3)+','+(+x.lng).toFixed(3);
+  const escH=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const uniq=a=>a.filter((v,i)=>v&&a.indexOf(v)===i);
+  function fromOsm(a){if(!a)return null;const place=a.city||a.town||a.village||a.hamlet||a.municipality||'';
+    const area=a.neighbourhood||a.suburb||a.quarter||a.residential||a.city_district||a.allotments||'';
+    const d={area:area!==place?area:'',place,road:a.road||'',district:a.county||a.state_district||'',region:a.state||a.region||'',country:a.country||''};
+    return d.place||d.area||d.district?d:null}
+  async function town(x){const k=cell(x);if(towns[k])return towns[k];
+    try{const c=JSON.parse(localStorage.getItem('olw-place-'+k)||'null');if(c){towns[k]=c;return c}}catch(e){}
+    if(asking[k]||Date.now()-(failed[k]||0)<20000)return null;asking[k]=1;let d=null;
+    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${x.lat}&lon=${x.lng}`);if(r.ok)d=fromOsm((await r.json()).address)}catch(e){}
+    try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${x.lat}&longitude=${x.lng}&localityLanguage=en`);
+      if(r.ok){const b=await r.json(),adm=((b.localityInfo||{}).administrative||[]).map(v=>v.name);
+        if(!d)d={area:'',place:b.locality||b.city||'',road:'',district:adm.find(n=>/district|municipal|metropolitan/i.test(n))||'',region:b.principalSubdivision||'',country:b.countryName||''};
+        else{if(!d.district)d.district=adm.find(n=>/district|municipal|metropolitan/i.test(n))||'';if(!d.place)d.place=b.locality||b.city||''}}}catch(e){}
+    asking[k]=0;if(d&&(d.place||d.area||d.district)){towns[k]=d;try{localStorage.setItem('olw-place-'+k,JSON.stringify(d))}catch(e){}render()}else{failed[k]=Date.now();render();setTimeout(render,21000)}return d}
+  const short=d=>d?uniq([d.area,d.place||d.district]).join(', '):'';
+  const where=x=>{if(!x)return 'Not shared yet';const d=towns[cell(x)];if(!d)town(x);return (d?`📍 ${escH(short(d))}`:failed[cell(x)]?'📍 Town not found yet':'📍 Finding town…')+`<br><small style="display:inline;font-size:12px">Updated ${ago(x.at)}</small>`};
+  function showPlace(who){const x=locs[who],el=g('nPlace');if(!x){el.hidden=true;return}shown=who;const d=towns[cell(x)];if(!d)town(x);
+    const rows=d?[['Area',d.area],['Town',d.place],['Near',d.road],['District',d.district],['Region',d.region]].filter(r=>r[1]):[];
+    el.innerHTML=`<button class="x nclose" aria-label="Close">✕</button><b>${who===me?'You are':escH(who)+' is'} in</b><p class="nbig">${d?escH(d.place||d.area||d.district):failed[cell(x)]?'Couldn’t get the town name right now. Check your internet, or use the map below.':'Finding the town…'}</p>`+
+      (rows.length?'<dl>'+rows.map(r=>`<dt>${r[0]}</dt><dd>${escH(r[1])}</dd>`).join('')+'</dl>':'')+
+      `<p class="hint" style="margin:6px 0 0">Updated ${ago(x.at)}${x.acc?` · accurate to about ${x.acc<1000?x.acc+' m':(x.acc/1000).toFixed(1)+' km'}`:''}</p>`+
+      `<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${(+x.lat).toFixed(6)},${(+x.lng).toFixed(6)}" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;text-decoration:none">Open on the map</a>`;
+    el.hidden=false}
+  g('nRadar').addEventListener('click',e=>{const d=e.target.closest('.ndot');if(d)showPlace(d.dataset.who)});
+  g('nPlace').addEventListener('click',e=>{if(e.target.closest('.nclose')){g('nPlace').hidden=true;shown=''}});
   g('nThemLbl').textContent=partner;g('nApp').hidden=!NA;g('nWeb').hidden=!!NA;
   function render(){
     const a=locs[me],b=locs[partner],r=g('nRadar');r.querySelectorAll('.ndot').forEach(d=>d.remove());
     g('nMeAt').innerHTML=where(a);g('nThemAt').innerHTML=where(b);
-    if(!a||!b){g('nBig').textContent='–';g('nSub').textContent=!a?'turn on sharing below':`waiting for ${partner}`;r.className='radar';g('nMsg').textContent='';return}
+    if(shown)showPlace(shown);
+    if(!a||!b){if(a||b){const w=a?me:partner;r.insertAdjacentHTML('beforeend',`<button class="ndot ${w===me?'me':'them'}" data-who="${w}" aria-label="Where is ${w}" style="left:50%;top:50%">${w[0]}</button>`)}g('nBig').textContent='–';g('nSub').textContent=!a?'turn on sharing below':`waiting for ${partner}`;r.className='radar';g('nMsg').textContent='';return}
     const m=dist(a,b),band=m<=50?4:m<=200?3:m<=1000?2:m<=5000?1:0;
     g('nBig').textContent=fmt(m);g('nSub').textContent='apart';r.className='radar'+(band>=3?' close':band>=2?' near':'');
     g('nMsg').textContent=band===4?'Right here! 💞':band===3?'So close! 😍':band===2?'Same area 👀':band===1?'Same town 💜':m<50000?'Not far 🚗':'Missing you 🥺';
     const ang=bearing(a,b),k=Math.min(.42,.12+.3*Math.min(1,Math.log10(1+m/50)/5));
-    r.insertAdjacentHTML('beforeend',`<span class="ndot me" style="left:50%;top:50%">${me[0]}</span><span class="ndot them" style="left:${50+Math.sin(ang)*k*100}%;top:${50-Math.cos(ang)*k*100}%">${partner[0]}</span>`);
+    r.insertAdjacentHTML('beforeend',`<button class="ndot me" data-who="${me}" aria-label="Where am I" style="left:50%;top:50%">${me[0]}</button><button class="ndot them" data-who="${partner}" aria-label="Where is ${partner}" style="left:${50+Math.sin(ang)*k*100}%;top:${50-Math.cos(ang)*k*100}%">${partner[0]}</button>`);
     if(lastBand>=0&&band>lastBand&&band>=2&&window.floatHeartsGlobal)window.floatHeartsGlobal();lastBand=band;
   }
   fs.collection('locations').onSnapshot(s=>{locs={};s.forEach(d=>{const x=d.data();if(NAMES.includes(d.id)&&isFinite(x.lat)&&isFinite(x.lng))locs[d.id]=x});render()},()=>{});

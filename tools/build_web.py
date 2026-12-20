@@ -26,6 +26,9 @@ code = rep(code, "  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,
            "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});\n  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at})}")
 code = code.replace("Sign in to Claude to", "Sign in to")
 code = rep(code, "    if(!me)open('meSheet');\n", "")
+# the first app's export belongs there only; the new app gets Import instead
+e0=code.index("/* ================= EXPORT FOR THE NEW APP ================= */");e1=code.index("/* ---------- start ---------- */")
+code=code[:e0]+code[e1:]
 # expose a refresh hook so photos re-draw once they've loaded, and let the back button close pop-ups
 k = code.rstrip().rindex("}")
 code = code[:k] + """
@@ -39,6 +42,9 @@ page = rep(page, '<section class="view" id="v-map" hidden>\n  <div class="head">
            '<section class="view" id="v-map" hidden>\n  <!--NEAR-->\n  <div hidden aria-hidden="true">\n  <div class="head"><h2>Our love map</h2><button class="btn" id="addPlace">+ Add a place</button></div>')
 page = rep(page, '  <div class="card" style="margin-top:14px"><h3>Our journey</h3><div class="plist" id="plist"></div></div>\n</section>',
            '  <div class="card" style="margin-top:14px"><h3>Our journey</h3><div class="plist" id="plist"></div></div>\n  </div>\n</section>')
+x0=page.index('  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">\n    <h3 style="font-size:20px;margin:0 0 4px">Moving to our Android app?</h3>')
+x1=page.index('</div>',page.index('id="expStatus"'))+len('</div>')
+page=page[:x0]+pathlib.Path(__file__).with_name("import.html").read_text()+page[x1:]
 page = rep(page, '<div class="row"><button class="ghost" id="thReset">Back to lavender</button><button class="btn" data-close="themeSheet">Done</button></div>',
            '<div class="row"><button class="ghost" id="thReset">Back to lavender</button><button class="btn" data-close="themeSheet">Done</button></div>\n  <p class="hint" id="signedAs" style="margin:14px 0 4px"></p><button class="ghost" id="olwSignOut" style="width:100%">Sign out</button>')
 page = rep(page, '<meta name="viewport" content="width=device-width,initial-scale=1">',

@@ -769,6 +769,14 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
   <div id="dimBox"><label for="wDim">How much of the picture to show</label><input type="range" id="wDim" min="10" max="85" step="5"></div>
   <div class="row"><button class="ghost" id="thReset">Back to lavender</button><button class="btn" data-close="themeSheet">Done</button></div>
   <p class="hint" id="signedAs" style="margin:14px 0 4px"></p><button class="ghost" id="olwSignOut" style="width:100%">Sign out</button>
+  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+    <h3 style="font-size:20px;margin:0 0 4px">Bring over our memories</h3>
+    <p class="hint" style="margin:0 0 10px">In the first app, open 🎨 Theme → Export everything. Then choose that file here.</p>
+    <label class="pink" for="impFile" style="display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;font-weight:800;cursor:pointer;margin:0">Import from the first app</label>
+    <input type="file" id="impFile" accept=".json,application/json" hidden>
+    <p class="status" id="impStatus" style="text-align:left"></p>
+  </div>
+
   <p class="status" id="thStatus"></p>
 </div></div>
 <style>
@@ -932,6 +940,7 @@ function begin(u){
   if(g('olwSignOut'))g('olwSignOut').onclick=signOut;
   if(NA)try{NA.setUser(me,partner)}catch(e){}
   startNear(me,partner);
+  startImport(me);
 }
 document.addEventListener('visibilitychange',()=>{if(NA)try{NA.foreground(document.visibilityState==='visible')}catch(e){}});
 
@@ -969,6 +978,33 @@ function startNear(me,partner){
     lastSent={t:Date.now(),lat:c.latitude,lng:c.longitude};try{await fs.collection('locations').doc(me).set({lat:c.latitude,lng:c.longitude,acc:Math.round(c.accuracy||0),at:Date.now(),src:NA?'app':'web'})}catch(e){}}
   g('nBg').onclick=()=>{try{NA.requestBackgroundLocation()}catch(e){}};
   g('nBatt').onclick=()=>{try{NA.openBatterySettings()}catch(e){}};
+}
+/* ---------- import from the first app ---------- */
+function startImport(me){
+  const inp=g('impFile');if(!inp)return;const st=t=>g('impStatus').textContent=t;
+  inp.onchange=async()=>{
+    const f=inp.files[0];inp.value='';if(!f)return;
+    let d;try{d=JSON.parse(await f.text())}catch(e){st('That file isn’t a backup from the first app.');return}
+    if(!d||d.kind!=='our-little-world-backup'||!d.cols){st('That file isn’t a backup from the first app.');return}
+    const safe=id=>/^[A-Za-z0-9_-]{1,120}$/.test(String(id))?String(id):'';
+    const idMap={};let done=0;
+    try{
+      const blobIds=Object.keys(d.blobs||{});
+      for(const id of blobIds){const url=d.blobs[id];if(typeof url!=='string'||!url.startsWith('data:image/'))continue;
+        const nid=safe(id)||fs.collection('blobs').doc().id;idMap[id]=nid;st(`Moving photos… ${++done} of ${blobIds.length}`);
+        await fs.doc('blobs/'+nid).set({d:url,at:Date.now(),by:user.uid})}
+      const fix=x=>{const y={...x};delete y.id;if(y.assetId&&idMap[y.assetId])y.assetId=idMap[y.assetId];return y};
+      const cols=Object.keys(d.cols);let total=0,ci=0;
+      for(const c of cols){ci++;const list=Array.isArray(d.cols[c])?d.cols[c]:[];if(!/^[a-zA-Z]+$/.test(c))continue;
+        for(let i=0;i<list.length;i+=400){const b=fs.batch();for(const x of list.slice(i,i+400)){const id=safe(x.id);if(!id)continue;b.set(fs.doc(c+'/'+id),fix(x));total++}
+          st(`Moving ${c}… (${ci}/${cols.length})`);await b.commit()}}
+      for(const [path,x] of Object.entries(d.docs||{})){if(!/^config\/(spinner|theme)$/.test(path))continue;const y={...x};if(y.wall&&idMap[y.wall])y.wall=idMap[y.wall];await fs.doc(path).set(y)}
+      if(d.priv&&d.from===me){st('Moving your private cycle data…');const base='data/users/'+user.uid;
+        for(const x of d.priv.items||[]){const id=safe(x.id);if(id){const y={...x};delete y.id;await fs.doc(base+'/'+id).set(y)}}
+        for(const x of d.priv.sym||[]){const id=safe(x.id);if(id){const y={...x};delete y.id;await fs.doc(base+'/lists/sym/'+id).set(y)}}}
+      st(`All done! Moved ${total} items and ${Object.keys(idMap).length} photos 💜`);
+    }catch(e){st('Something went wrong while moving: '+(e&&e.message||'try again')+'. You can run Import again safely.')}
+  };
 }
 window.openChat=()=>{const b=document.getElementById('chatFab');if(b)b.click()};
 }

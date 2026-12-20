@@ -1,0 +1,146 @@
+<!-- ================= SIGN IN ================= -->
+<style>
+#olwGate{position:fixed;inset:0;z-index:1000;overflow:auto;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(160deg,var(--lav),var(--bg) 60%)}
+#olwGate[hidden]{display:none}
+#olwGate .card{width:100%;max-width:420px;margin:0}
+#olwGate h1{font-size:40px;margin-bottom:4px}#olwGate h1 i{color:var(--acc);font-style:normal}
+#olwGate input{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+#gMsg{min-height:22px;margin:10px 0 0;font-weight:700}.gerr{color:#d93a4a}.gok{color:#2fb36d}
+#meBtn{display:none}
+</style>
+<div id="olwGate">
+  <div class="card" id="gLogin" hidden>
+    <h1>Stesyl <i>&amp;</i> Nigel</h1>
+    <p class="muted" style="margin:0 0 6px">Our little world. Only the two of us can come in.</p>
+    <label for="gEm">Email</label><input type="email" id="gEm" autocomplete="email" inputmode="email">
+    <label for="gPw">Password</label><input type="password" id="gPw" autocomplete="current-password">
+    <div class="row"><button class="btn" id="gIn">Sign in</button><button class="ghost" id="gUp">Create account</button></div>
+    <button class="ghost" id="gForgot" style="border:0;width:100%;margin-top:6px">Forgot password?</button>
+    <p id="gMsg" role="status"></p>
+  </div>
+  <div class="card" id="gVerify" hidden style="text-align:center">
+    <h2>Check your email 💌</h2>
+    <p class="muted">We sent a link to <b id="gVEm"></b>. Tap it to confirm it’s really you, then come back here. (Look in Spam too.)</p>
+    <button class="pink" id="gVDone" style="width:100%">I’ve confirmed it</button>
+    <button class="ghost" id="gVAgain" style="width:100%;margin-top:8px">Send the link again</button>
+    <button class="ghost" id="gVOut" style="width:100%;margin-top:8px;border:0">Sign out</button>
+    <p id="gVMsg" class="hint" role="status"></p>
+  </div>
+  <div id="gWait" class="muted" style="font-weight:800">Opening our little world…</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const PEOPLE={'stesylopare4@gmail.com':'Stesyl','nigankrah7210423@gmail.com':'Nigel'};
+const NAMES=['Stesyl','Nigel'];
+firebase.initializeApp({apiKey:"AIzaSyCaUWfXsF98TIjImtL-9RaZG8Z2NcbMfqU",authDomain:"our-little-world-28942.firebaseapp.com",projectId:"our-little-world-28942",storageBucket:"our-little-world-28942.firebasestorage.app",messagingSenderId:"79361788535",appId:"1:79361788535:web:e21d8c818bcf62016c5472"});
+const auth=firebase.auth(),fs=firebase.firestore();
+fs.settings({ignoreUndefinedProperties:true});
+try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+const g=id=>document.getElementById(id);
+const NA=window.AndroidApp||null;
+const allowed=e=>!!PEOPLE[String(e||'').toLowerCase()];
+let user=null,readyRes;const ready=new Promise(r=>readyRes=r);
+
+/* ---------- storage layer the app talks to (in place of Claude's) ---------- */
+const FOOT=['meta','fixtures','comps','sheets'];
+function footballDoc(name){ // football data ships with the website and refreshes on its own
+  return {onSnapshot(fn){let stop=false;const load=()=>fetch('football/'+name+'.json?t='+Math.floor(Date.now()/6e5)).then(r=>r.ok?r.json():null).then(d=>{if(!stop)fn({exists:!!d,data:()=>d,metadata:{fromCache:false}})}).catch(()=>{});load();const t=setInterval(load,30*60e3);return()=>{stop=true;clearInterval(t)}},
+    set:()=>Promise.resolve(),delete:()=>Promise.resolve(),get:()=>fetch('football/'+name+'.json').then(r=>r.json()).then(d=>({exists:!!d,data:()=>d}))}}
+const dbLayer={
+  collection:p=>fs.collection(p),
+  doc:p=>{const m=/^football\/(\w+)$/.exec(p);return m&&FOOT.includes(m[1])?footballDoc(m[1]):fs.doc(p)}
+};
+const blobCache={},blobLoading={};let refreshT=0;
+const PIXEL='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+window.olwBlob=id=>{if(!id)return PIXEL;if(blobCache[id])return blobCache[id];
+  if(!blobLoading[id]){blobLoading[id]=1;fs.doc('blobs/'+id).get().then(s=>{if(s.exists&&s.data().d){blobCache[id]=s.data().d;clearTimeout(refreshT);refreshT=setTimeout(()=>window.olwRefresh&&window.olwRefresh(),120)}}).catch(()=>{delete blobLoading[id]})}
+  return PIXEL};
+async function shrinkToDataURL(file){
+  const bmp=await createImageBitmap(file);let max=1400,q=.78,url='';
+  for(let k=0;k<5;k++){const s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length<850000)break;max=Math.round(max*.8);q=Math.max(.5,q-.08)}
+  return url}
+const assetsLayer={
+  async upload(file){const d=await shrinkToDataURL(file);const ref=fs.collection('blobs').doc();await ref.set({d,at:Date.now(),by:user&&user.uid});blobCache[ref.id]=d;return{id:ref.id,url:d,sizeBytes:d.length,contentType:'image/jpeg'}},
+  async delete(id){await fs.doc('blobs/'+id).delete();delete blobCache[id]},
+  async list(){return{assets:[],usage:{}}}
+};
+const userLayer={id:async()=>user&&user.uid,me:async()=>({id:user&&user.uid}),isOwner:async()=>true,canEdit:async()=>true,can:async()=>true,profiles:async()=>({})};
+const ttsLayer=('speechSynthesis' in window)?{speak:(text)=>new Promise(res=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).slice(0,2000));u.rate=.95;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}}),stop:()=>{try{speechSynthesis.cancel()}catch(e){}},onState:()=>()=>{}}:null;
+window.claude={use:async name=>{await ready;return {db:dbLayer,assets:assetsLayer,user:userLayer,tts:ttsLayer}[name]||null}};
+
+/* ---------- sign in ---------- */
+const gmsg=(t,ok)=>{g('gMsg').textContent=t;g('gMsg').className=ok?'gok':'gerr'};
+const nice=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account yet — tap Create account.','auth/email-already-in-use':'That account already exists — tap Sign in.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'That email doesn’t look right.','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection.'}[e&&e.code]||'Something went wrong. Try again.');
+const gate=w=>{g('olwGate').hidden=!w;for(const k of ['gLogin','gVerify','gWait'])g(k).hidden=k!==w};
+g('gIn').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase(),p=g('gPw').value;if(!allowed(e)){gmsg('This app is only for Stesyl and Nigel.');return}try{gmsg('Signing in…',true);await auth.signInWithEmailAndPassword(e,p)}catch(err){gmsg(nice(err))}};
+g('gUp').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase(),p=g('gPw').value;if(!allowed(e)){gmsg('This app is only for Stesyl and Nigel.');return}try{gmsg('Creating your account…',true);const c=await auth.createUserWithEmailAndPassword(e,p);await c.user.sendEmailVerification()}catch(err){gmsg(nice(err))}};
+g('gForgot').onclick=async()=>{const e=g('gEm').value.trim().toLowerCase();if(!allowed(e)){gmsg('Type your email first.');return}try{await auth.sendPasswordResetEmail(e);gmsg('Check your email for a reset link.',true)}catch(err){gmsg(nice(err))}};
+g('gVDone').onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);begin(auth.currentUser)}else g('gVMsg').textContent='Not confirmed yet. Tap the link in the email first.'};
+g('gVAgain').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();g('gVMsg').textContent='Sent! Check your inbox and spam.'}catch(e){g('gVMsg').textContent=nice(e)}};
+const signOut=async()=>{if(NA)try{NA.stopSharing()}catch(e){}try{localStorage.removeItem('olw-me')}catch(e){}await auth.signOut();location.reload()};
+g('gVOut').onclick=signOut;
+auth.onAuthStateChanged(u=>{
+  if(!u){gate('gLogin');return}
+  if(!allowed(u.email)){auth.signOut();gate('gLogin');gmsg('This app is only for Stesyl and Nigel.');return}
+  if(!u.emailVerified){g('gVEm').textContent=u.email;gate('gVerify');return}
+  begin(u);
+});
+let started=false;
+function begin(u){
+  if(started)return;started=true;user=u;
+  const me=PEOPLE[u.email.toLowerCase()],partner=me==='Stesyl'?'Nigel':'Stesyl';
+  try{localStorage.setItem('olw-me',me)}catch(e){}
+  gate(null);
+  const s=document.createElement('script');s.textContent=g('olwApp').textContent;document.body.appendChild(s);
+  readyRes();
+  if(g('signedAs'))g('signedAs').textContent=`Signed in as ${me} (${u.email})`;
+  if(g('olwSignOut'))g('olwSignOut').onclick=signOut;
+  if(NA)try{NA.setUser(me,partner)}catch(e){}
+  startNear(me,partner);
+}
+document.addEventListener('visibilitychange',()=>{if(NA)try{NA.foreground(document.visibilityState==='visible')}catch(e){}});
+
+/* ---------- Near you ---------- */
+function startNear(me,partner){
+  let locs={},sharing=false,watchId=null,lastSent={t:0,lat:0,lng:0},lastBand=-1;
+  const R=6371008.8,rad=d=>d*Math.PI/180;
+  const dist=(a,b)=>{const dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))};
+  const bearing=(a,b)=>{const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return Math.atan2(y,x)};
+  const fmt=m=>m<1000?Math.round(m)+' m':m<10000?(m/1000).toFixed(2)+' km':m<100000?(m/1000).toFixed(1)+' km':Math.round(m/1000).toLocaleString('en-GB')+' km';
+  const ago=t=>{const s=(Date.now()-t)/1e3;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago'};
+  g('nThemLbl').textContent=partner;g('nApp').hidden=!NA;g('nWeb').hidden=!!NA;
+  function render(){
+    const a=locs[me],b=locs[partner],r=g('nRadar');r.querySelectorAll('.ndot').forEach(d=>d.remove());
+    g('nMeAt').textContent=a?`Updated ${ago(a.at)}`:'Not shared yet';g('nThemAt').textContent=b?`Updated ${ago(b.at)}`:'Not shared yet';
+    if(!a||!b){g('nBig').textContent='–';g('nSub').textContent=!a?'turn on sharing below':`waiting for ${partner}`;r.className='radar';g('nMsg').textContent='';return}
+    const m=dist(a,b),band=m<=50?4:m<=200?3:m<=1000?2:m<=5000?1:0;
+    g('nBig').textContent=fmt(m);g('nSub').textContent='apart';r.className='radar'+(band>=3?' close':band>=2?' near':'');
+    g('nMsg').textContent=band===4?'Right here! 💞':band===3?'So close! 😍':band===2?'Same area 👀':band===1?'Same town 💜':m<50000?'Not far 🚗':'Missing you 🥺';
+    const ang=bearing(a,b),k=Math.min(.42,.12+.3*Math.min(1,Math.log10(1+m/50)/5));
+    r.insertAdjacentHTML('beforeend',`<span class="ndot me" style="left:50%;top:50%">${me[0]}</span><span class="ndot them" style="left:${50+Math.sin(ang)*k*100}%;top:${50-Math.cos(ang)*k*100}%">${partner[0]}</span>`);
+    if(lastBand>=0&&band>lastBand&&band>=2&&window.floatHeartsGlobal)window.floatHeartsGlobal();lastBand=band;
+  }
+  fs.collection('locations').onSnapshot(s=>{locs={};s.forEach(d=>{const x=d.data();if(NAMES.includes(d.id)&&isFinite(x.lat)&&isFinite(x.lng))locs[d.id]=x});render()},()=>{});
+  setInterval(render,30000);
+  fs.collection('settings').doc(me).onSnapshot(s=>{sharing=!!(s.exists&&s.data().share);g('nShare').setAttribute('aria-checked',sharing);apply()},()=>{});
+  g('nShare').onclick=async()=>{sharing=!sharing;g('nShare').setAttribute('aria-checked',sharing);try{await fs.collection('settings').doc(me).set({share:sharing},{merge:true})}catch(e){}apply()};
+  function apply(){
+    if(NA)try{if(sharing)NA.startSharing(auth.currentUser.refreshToken,me,partner);else NA.stopSharing()}catch(e){}
+    if(sharing&&navigator.geolocation&&watchId==null)watchId=navigator.geolocation.watchPosition(send,e=>{g('nHint').textContent=e.code===1?'Location is blocked. Allow it in your phone settings.':'Can’t get your location right now.'},{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+    if(!sharing&&watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}
+    g('nHint').textContent=sharing?`${partner} can see how close you are.`:'Only you two can see it.';
+  }
+  async function send(p){const c=p.coords,moved=dist(lastSent,{lat:c.latitude,lng:c.longitude});if(Date.now()-lastSent.t<25000&&moved<20)return;
+    lastSent={t:Date.now(),lat:c.latitude,lng:c.longitude};try{await fs.collection('locations').doc(me).set({lat:c.latitude,lng:c.longitude,acc:Math.round(c.accuracy||0),at:Date.now(),src:NA?'app':'web'})}catch(e){}}
+  g('nBg').onclick=()=>{try{NA.requestBackgroundLocation()}catch(e){}};
+  g('nBatt').onclick=()=>{try{NA.openBatterySettings()}catch(e){}};
+}
+window.openChat=()=>{const b=document.getElementById('chatFab');if(b)b.click()};
+}
+</script>
+<script type="text/plain" id="olwApp">/*APP_CODE*/</script>

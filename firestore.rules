@@ -6,8 +6,13 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in ['stesylopare4@gmail.com', 'nigankrah7210423@gmail.com'];
     }
-    match /{document=**} {
-      allow read, write: if us();
+    // Shared things: both of you can read and write.
+    match /{col}/{document=**} {
+      allow read, write: if us() && col != 'data';
+    }
+    // Private things (like the cycle tracker): only the person they belong to.
+    match /data/users/{uid}/{document=**} {
+      allow read, write: if us() && request.auth.uid == uid;
     }
   }
 }

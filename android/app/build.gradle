@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.stesylnigel.ourlittleworld'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.stesylnigel.ourlittleworld'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.0." + (System.getenv('VERSION_CODE') ?: '1')
+    }
+    signingConfigs {
+        release {
+            // Personal sideloaded app: the key lives in the repo so every build can update the installed app.
+            storeFile file('../keystore.jks')
+            storePassword 'ourlittleworld'
+            keyAlias 'olw'
+            keyPassword 'ourlittleworld'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

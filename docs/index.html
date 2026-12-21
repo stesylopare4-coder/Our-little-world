@@ -1319,7 +1319,8 @@ $('allNotes').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)a
 let noteShown='';
 $('openNote').onclick=()=>{
   if(!notes.length){$('noteOut').innerHTML='<div class="note">No notes yet. Write the first one below 💜</div>';return}
-  const x=notes[Math.floor(Math.random()*notes.length)];
+  const fresh=notes.filter(n=>me&&n.from!==me&&!n.readAt&&n.id!==noteShown),pool=fresh.length&&Math.random()<.85?fresh:notes;
+  const x=pool[Math.floor(Math.random()*pool.length)];
   $('noteOut').innerHTML=`<div class="note"><span id="noteTxt">${esc(x.text)}</span><small>— with love, ${esc(x.from)} · ${esc(sentAt(x.created))} <span id="noteTicks">${ticks(x)}</span></small></div><button class="say" data-say="noteTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;
   noteShown=x.id;markRead([x]);
 };

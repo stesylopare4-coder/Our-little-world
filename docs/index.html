@@ -252,6 +252,15 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
   <div class="card">
     <h3>Leave a note</h3>
     <textarea id="noteText" placeholder="Something sweet, silly or true…" maxlength="600"></textarea>
+    <style>
+    .emoTray{margin:8px 0 4px}.emoTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+    .emoTabs button{flex:none;min-height:36px;padding:0 12px;font-size:14px;background:var(--bg);color:var(--deep);border-radius:999px}
+    .emoTabs button[aria-pressed=true]{background:var(--deep);color:#fff}
+    .emoGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-height:168px;overflow-y:auto;background:var(--bg);border-radius:14px;padding:4px}
+    .emoGrid button{min-height:42px;padding:0;font-size:26px;background:none;border-radius:10px;line-height:1}
+    .emoGrid button:active{background:var(--lav)}
+    </style>
+    <div class="emoTray"><div class="emoTabs" id="emoTabs" role="group" aria-label="Emoji groups"></div><div class="emoGrid" id="emoGrid"></div></div>
     <div class="who" data-who="note"><button aria-pressed="true" data-n="Stesyl">From Stesyl</button><button aria-pressed="false" data-n="Nigel">From Nigel</button></div>
     <button class="btn" id="saveNote" style="width:100%">Drop it in the jar 💌</button>
     <details><summary id="allSum">All notes</summary><div id="allNotes"></div></details>
@@ -1314,6 +1323,23 @@ $('openNote').onclick=()=>{
   $('noteOut').innerHTML=`<div class="note"><span id="noteTxt">${esc(x.text)}</span><small>— with love, ${esc(x.from)} · ${esc(sentAt(x.created))} <span id="noteTicks">${ticks(x)}</span></small></div><button class="say" data-say="noteTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;
   noteShown=x.id;markRead([x]);
 };
+/* emoji tray for notes */
+(()=>{const G={'💜 Love':'💜 ❤️ 🩷 💕 💞 💓 💗 💖 💘 💝 💌 😘 😍 🥰 😻 💋 🌹 💐 🌷 🌸 🫶 🤗 👩‍❤️‍👨 💑 💏 🤍 🩵 💛 🧡 💚 ♥️ 💟 ❣️',
+ '😊 Smiles':'😊 😁 😂 🤣 😅 😆 😉 😇 🙂 🙃 😋 😜 🤪 😝 😎 🤩 🥳 😏 😌 🤭 🫣 🤫 🥹 😢 😭 🥺 😤 😴 🤤 😳 🙈 🙉 🙊 🫠 😬 🤔',
+ '🙏 Hands':'🙏 👏 🙌 👍 👎 👌 ✌️ 🤞 🤙 👋 🤝 💪 🫂 👀 🫵 ☝️ ✋ 🤲',
+ '🌙 Night':'🌙 ⭐ 🌟 ✨ 💫 🌈 ☀️ 🌅 🌌 ☁️ 🌧️ ❄️ 🔥 🌊 🌻 🍀 🦋 🐝',
+ '🍕 Food':'🍕 🍔 🍟 🍗 🍝 🍜 🍚 🥗 🍩 🍪 🎂 🍰 🧁 🍫 🍦 🍓 🍉 🍍 🥭 🍌 ☕ 🧋 🥤 🍷 🥂 🍾',
+ '🎉 Fun':'🎉 🎊 🎁 🎈 🏆 🎮 ♟️ 🃏 ⚽ 🎵 🎶 🎤 🎧 📸 🎬 ✈️ 🚗 🏖️ 🏠 💍 👑 💎 🛍️ 📚 💡 ✅ ❗ ❓ 💯',
+ '🐶 Animals':'🐶 🐱 🐰 🐻 🐼 🐨 🦁 🐯 🐵 🐧 🐥 🦄 🐢 🐬 🐳 🦒 🐘 🐞'};
+ const box=$('noteText'),tabs=$('emoTabs'),grid=$('emoGrid');if(!box||!tabs)return;const keys=Object.keys(G);let cur=keys[0];
+ const draw=()=>{tabs.innerHTML=keys.map(k=>`<button type="button" data-et="${k}" aria-pressed="${k===cur}">${k}</button>`).join('');
+   grid.innerHTML=G[cur].split(' ').map(e=>`<button type="button" data-em="${e}" aria-label="${e}">${e}</button>`).join('')};
+ tabs.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(b){cur=b.dataset.et;draw()}});
+ grid.addEventListener('pointerdown',e=>{if(e.target.closest('[data-em]'))e.preventDefault()});
+ grid.addEventListener('click',e=>{const b=e.target.closest('[data-em]');if(!b)return;const em=b.dataset.em,v=box.value;
+   const st=box.selectionStart??v.length,en=box.selectionEnd??v.length;if(v.length+em.length>600)return;
+   box.value=v.slice(0,st)+em+v.slice(en);const p=st+em.length;try{box.setSelectionRange(p,p)}catch(x){}box.dispatchEvent(new Event('input'))});
+ draw()})();
 $('saveNote').onclick=async()=>{
   const text=$('noteText').value.trim();if(!text||!need())return;$('saveNote').disabled=true;
   try{window.olwNotify&&window.olwNotify('note','left you a love note 💌','#notes');await db.doc('notes/'+newId('n')).set({text,from:who.note,created:Date.now()});$('noteText').value='';$('saveNote').textContent='In the jar! 💜';setTimeout(()=>$('saveNote').textContent='Drop it in the jar 💌',1800)}

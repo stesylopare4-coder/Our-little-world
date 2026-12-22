@@ -886,7 +886,18 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 .mm button{display:block;width:100%;background:var(--bg);color:var(--ink);margin-top:8px;text-align:left;padding:0 18px}
 .mmTxt{margin:0 0 6px;color:var(--soft);font-size:15px;max-height:5em;overflow:hidden}
 .chatIn{display:flex;gap:8px;padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.chatIn input{flex:1;border-radius:999px;background:var(--card);border-color:var(--card)}
-.chatIn button{width:52px;padding:0;font-size:20px}
+.chatIn button{width:52px;padding:0;font-size:20px}.chatIn button[hidden],.chatIn[hidden]{display:none}
+.recBar{display:flex;align-items:center;gap:10px;padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.recBar[hidden]{display:none}
+.recBar .rt{flex:1;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;min-height:52px;padding:0 18px;font-weight:800;font-size:18px;color:var(--ink)}
+.recBar .rt i{width:12px;height:12px;border-radius:50%;background:#e5484d;animation:recB 1s infinite}.recBar .rt small{font-weight:600;font-size:13px;color:var(--soft);margin-left:auto}
+@keyframes recB{50%{opacity:.2}}.recBar button{width:52px;min-height:52px;padding:0;font-size:22px;flex:none}
+.vn{display:flex;align-items:center;gap:10px;min-width:210px;padding:4px 0}
+.vn .vplay{width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;font-size:18px;flex:none;background:var(--deep);color:#fff}
+.bub.them .vn .vplay{background:var(--acc)}
+.vn .vbar{flex:1;height:26px;display:flex;align-items:center;gap:2px;position:relative}
+.vn .vbar b{flex:1;background:color-mix(in srgb,var(--soft) 45%,transparent);border-radius:2px;min-height:4px}
+.vn .vbar b.on{background:var(--deep)}.bub.them .vn .vbar b.on{background:var(--acc)}
+.vn .vdur{font-size:13px;color:var(--soft);font-weight:700;min-width:34px}
 </style>
 <button id="msgToast" hidden aria-label="New message, tap to open chat"></button>
 <button id="chatFab" aria-label="Chat">💬<b id="chatBadge" hidden></b></button>
@@ -897,7 +908,8 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
   <div class="quick" id="quick"></div>
   <div class="replyBar" id="replyBar" hidden><div class="rb"><b id="replyWho"></b><span id="replyTxt"></span></div><button type="button" class="x" id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div class="editBar" id="editBar" hidden><span>✏️ Editing message</span><button type="button" class="x" id="editCancel">Cancel</button></div>
-  <form class="chatIn" id="chatForm"><input type="text" id="chatText" maxlength="500" placeholder="Message…" autocomplete="off" aria-label="Message"><button class="pink" type="submit" aria-label="Send">➤</button></form>
+  <form class="chatIn" id="chatForm"><input type="text" id="chatText" maxlength="500" placeholder="Message…" autocomplete="off" aria-label="Message"><button class="pink" type="submit" aria-label="Send" id="sendBtn" hidden>➤</button><button class="pink" type="button" id="micBtn" aria-label="Record a voice note">🎤</button></form>
+  <div class="recBar" id="recBar" hidden><button type="button" class="x" id="recCancel" aria-label="Cancel voice note">🗑️</button><div class="rt" aria-live="polite"><i></i><span id="recTime">0:00</span><small>Recording…</small></div><button type="button" class="pink" id="recSend" aria-label="Send voice note">➤</button></div>
 </div></div>
 <div class="sheet" id="msgMenu" hidden style="z-index:40"></div>
 <div id="floaty" aria-hidden="true"></div>
@@ -2447,7 +2459,7 @@ const chatOpen=()=>!$('chatSheet').hidden;
 const REACTS=['❤️','😂','😮','😢','🙏','👍','🔥','😘'];
 const cleanReply=r=>r&&typeof r==='object'&&typeof r.id==='string'&&NAMES.includes(r.from)?{id:r.id.slice(0,60),from:r.from,text:String(r.text||'').slice(0,120)}:null;
 const cleanReacts=r=>{const o={};if(r&&typeof r==='object')for(const n of NAMES)if(REACTS.includes(r[n]))o[n]=r[n];return o};
-const cleanMsg=x=>{const o={id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,500),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted};const r=cleanReply(x.reply);if(r&&!x.deleted)o.reply=r;const rs=cleanReacts(x.reacts);if(Object.keys(rs).length&&!x.deleted)o.reacts=rs;return o};
+const cleanMsg=x=>{const o={id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,500),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted};if(!x.deleted&&x.voice&&typeof x.voice.vid==='string'&&/^[\w-]{1,60}$/.test(x.voice.vid))o.voice={vid:x.voice.vid,dur:Math.max(0,Math.min(600,+x.voice.dur||0))};const r=cleanReply(x.reply);if(r&&!x.deleted)o.reply=r;const rs=cleanReacts(x.reacts);if(Object.keys(rs).length&&!x.deleted)o.reacts=rs;return o};
 function chatIn(d){if(!d||typeof d.text!=='string'||!NAMES.includes(d.from)||!Number.isFinite(+d.at)||typeof d.id!=='string')return;
   const i=chat.findIndex(x=>x.id===d.id);if(i>=0){chat[i]=cleanMsg(d);chatChanged(false);return}chat.push(cleanMsg(d));chatChanged(true)}
 function chatChanged(fresh){
@@ -2462,6 +2474,9 @@ let lastToast='',toastT=0;
 function msgToast(x){lastToast=x.id;const t=$('msgToast');t.innerHTML=`<span class="av">${esc(x.from[0])}</span><span class="tx"><b>${esc(x.from)}</b><span>${esc(x.text.slice(0,120))}</span></span>`;
   t.hidden=false;t.classList.remove('in');void t.offsetWidth;t.classList.add('in');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},5000)}
+const fmtDur=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function voiceHtml(x){const v=x.voice,n=28;let bars='';for(let i=0;i<n;i++){const h=30+Math.round(60*Math.abs(Math.sin((v.vid.charCodeAt(i%v.vid.length)||7)*(i+1)*.37)));bars+=`<b style="height:${h}%"></b>`}
+  return `<span class="vn" data-vn="${esc(v.vid)}"><button type="button" class="vplay" data-vplay="${esc(v.vid)}" aria-label="Play voice note">${vnPlaying===v.vid?'❚❚':'▶'}</button><span class="vbar">${bars}</span><span class="vdur">${fmtDur(v.dur)}</span></span>`}
 function quoteHtml(r){if(!r)return '';const o=chat.find(m=>m.id===r.id),t=o?(o.deleted?'🚫 This message was deleted':o.text):r.text;
   return `<button type="button" class="quote${r.from===me?' me':''}" data-goto="${esc(r.id)}"><b>${r.from===me?'You':esc(r.from)}</b><span>${esc(t)}</span></button>`}
 function reactsHtml(r){const v=r?Object.values(r):[];if(!v.length)return '';const u=[...new Set(v)];return `<span class="reacts" aria-label="Reactions">${u.join('')}${v.length>1&&u.length===1?' 2':''}</span>`}
@@ -2471,8 +2486,8 @@ function renderChat(){
   for(const x of chat){const day=sentAt(x.at).split(',')[0];if(day!==lastDay){h+=`<p class="day">${esc(day)}</p>`;lastDay=day}
     const mine=x.from===me,tm=new Date(x.at).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true});
     h+=x.deleted?`<div class="bub ${mine?'me':'them'} del">🚫 ${mine?'You deleted this message':'This message was deleted'}<small>${esc(tm)}</small></div>`
-      :`<div class="bub ${mine?'me':'them'}${chatEditing===x.id?' editing':''}${x.reacts&&Object.keys(x.reacts).length?' hasR':''}" id="m-${esc(x.id)}" data-mid="${esc(x.id)}" role="button" tabindex="0"><span class="swipeIc">↩️</span>${quoteHtml(x.reply)}${esc(x.text)}${reactsHtml(x.reacts)}<small>${x.edited?'edited · ':''}${esc(tm)}${mine?`<span class="ticks${theirRead>=x.at?' read':''}">${theirRead>=x.at?'✓✓':'✓'}</span>`:''}</small></div>`}
-  list.innerHTML=h||`<p class="day">Say hi to ${esc(P)} 👋</p>`;if(atBottom||!list.dataset.seen){list.scrollTop=list.scrollHeight;list.dataset.seen='1'}
+      :`<div class="bub ${mine?'me':'them'}${chatEditing===x.id?' editing':''}${x.reacts&&Object.keys(x.reacts).length?' hasR':''}" id="m-${esc(x.id)}" data-mid="${esc(x.id)}" role="button" tabindex="0"><span class="swipeIc">↩️</span>${quoteHtml(x.reply)}${x.voice?voiceHtml(x):esc(x.text)}${reactsHtml(x.reacts)}<small>${x.edited?'edited · ':''}${esc(tm)}${mine?`<span class="ticks${theirRead>=x.at?' read':''}">${theirRead>=x.at?'✓✓':'✓'}</span>`:''}</small></div>`}
+  list.innerHTML=h||`<p class="day">Say hi to ${esc(P)} 👋</p>`;if(vnPlaying)setTimeout(vnPaint);if(atBottom||!list.dataset.seen){list.scrollTop=list.scrollHeight;list.dataset.seen='1'}
 }
 let readT=0;
 function markChatRead(){if(!db||!me)return;const P=partner(),last=[...chat].reverse().find(x=>x.from===P);if(!last||+(chatRead[me]||0)>=last.at)return;
@@ -2482,7 +2497,7 @@ let chatEditing='';
 async function saveMsg(x){chatChanged(false);renderChat();if(room)try{room.emit('chat',x)}catch(e){}
   try{const{id,...rest}=x;await db.doc('chat/'+id).set(rest)}catch(e){status('Couldn’t update the message. Check your connection.')}}
 function msgMenu(id){const x=chat.find(m=>m.id===id);if(!x||x.deleted)return;const mine=x.from===me,myR=(x.reacts||{})[me];
-  $('msgMenu').innerHTML=`<div class="mm"><div class="mmR">${REACTS.map(r=>`<button data-react="${r}" aria-pressed="${myR===r}" aria-label="React ${r}">${r}</button>`).join('')}</div><p class="mmTxt">${esc(x.text)}</p><button data-mm="reply">↩️ Reply</button><button data-mm="copy">📋 Copy</button>${mine?`<button data-mm="edit">✏️ Edit</button><button data-mm="del" style="color:#e5484d">🗑️ Delete for everyone</button>`:''}<button data-mm="x">Cancel</button></div>`;$('msgMenu').hidden=false;$('msgMenu').dataset.id=id}
+  $('msgMenu').innerHTML=`<div class="mm"><div class="mmR">${REACTS.map(r=>`<button data-react="${r}" aria-pressed="${myR===r}" aria-label="React ${r}">${r}</button>`).join('')}</div><p class="mmTxt">${esc(x.text)}</p><button data-mm="reply">↩️ Reply</button>${x.voice?'':`<button data-mm="copy">📋 Copy</button>`}${mine?`${x.voice?'':`<button data-mm="edit">✏️ Edit</button>`}<button data-mm="del" style="color:#e5484d">🗑️ Delete for everyone</button>`:''}<button data-mm="x">Cancel</button></div>`;$('msgMenu').hidden=false;$('msgMenu').dataset.id=id}
 $('msgMenu')?.addEventListener('click',e=>{const rb=e.target.closest('[data-react]'),id0=$('msgMenu').dataset.id;
   if(rb){$('msgMenu').hidden=true;const x=chat.find(m=>m.id===id0);if(!x||!me)return;const r={...(x.reacts||{})};if(r[me]===rb.dataset.react)delete r[me];else r[me]=rb.dataset.react;x.reacts=r;saveMsg({...x});
     if(x.from!==me&&r[me]&&window.olwNotify)try{window.olwNotify('chat',`${me} reacted ${r[me]} to "${x.text.slice(0,60)}"`,'#chat')}catch(err){}return}
@@ -2491,21 +2506,21 @@ $('msgMenu')?.addEventListener('click',e=>{const rb=e.target.closest('[data-reac
   if(b.dataset.mm==='reply')startReply(x);
   if(b.dataset.mm==='copy')try{navigator.clipboard.writeText(x.text);banner('Copied')}catch(err){}
   if(b.dataset.mm==='edit'){cancelReply();chatEditing=id;$('chatText').value=x.text;$('editBar').hidden=false;$('chatText').focus();renderChat()}
-  if(b.dataset.mm==='del'){Object.assign(x,{deleted:true,text:'',edited:false});if(chatEditing===id)cancelEdit();saveMsg({...x})}});
+  if(b.dataset.mm==='del'){if(x.voice){const vid=x.voice.vid;db&&db.doc('voice/'+vid).delete().catch(()=>{});delete x.voice;if(vnPlaying===vid)vnStop()}Object.assign(x,{deleted:true,text:'',edited:false});if(chatEditing===id)cancelEdit();saveMsg({...x})}});
 let chatReply=null;
 function startReply(x){if(!x||x.deleted)return;if(chatEditing)cancelEdit();chatReply={id:x.id,from:x.from,text:x.text.slice(0,120)};
   $('replyWho').textContent=x.from===me?'Replying to yourself':`Replying to ${x.from}`;$('replyTxt').textContent=x.text;$('replyBar').hidden=false;$('chatText').focus()}
 function cancelReply(){chatReply=null;$('replyBar').hidden=true}
 function cancelEdit(){chatEditing='';$('editBar').hidden=true;$('chatText').value='';renderChat()}
-async function sendChat(text){text=String(text||'').trim().slice(0,500);if(!text||!need()||!needMe())return;
-  if(chatEditing){const x=chat.find(m=>m.id===chatEditing);chatEditing='';$('editBar').hidden=true;if(x&&!x.deleted&&x.text!==text){Object.assign(x,{text,edited:true});saveMsg({...x})}else renderChat();return}
-  const x={id:newId('c'),from:me,text,at:Date.now()};if(chatReply){x.reply=chatReply;cancelReply()}chat.push(x);chatChanged(false);if(chatOpen())renderChat();
+async function sendChat(text,voice){text=String(text||'').trim().slice(0,500);if(!text||!need()||!needMe())return;
+  if(chatEditing&&!voice){const x=chat.find(m=>m.id===chatEditing);chatEditing='';$('editBar').hidden=true;if(x&&!x.deleted&&x.text!==text){Object.assign(x,{text,edited:true});saveMsg({...x})}else renderChat();return}
+  const x={id:newId('c'),from:me,text,at:Date.now()};if(voice)x.voice=voice;if(chatReply){x.reply=chatReply;cancelReply()}chat.push(x);chatChanged(false);if(chatOpen())renderChat();
   if(room)try{room.emit('chat',x)}catch(e){}
   db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});window.olwNotify&&window.olwNotify('chat',x.text,'#chat');
-  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{})})}catch(e){status('Message didn’t send. Check your connection.')}}
+  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{}),...(x.voice?{voice:x.voice}:{})})}catch(e){status('Message didn’t send. Check your connection.')}}
 $('msgToast').onclick=()=>{$('msgToast').hidden=true;$('chatFab').click()};
 $('chatFab').onclick=()=>{if(!me){open('meSheet');return}open('chatSheet');$('chatBadge').hidden=true;renderOnline();renderChat();$('chatList').scrollTop=1e9;markChatRead()};
-$('chatList').addEventListener('click',e=>{if(swiped){swiped=false;return}const q=e.target.closest('[data-goto]');
+$('chatList').addEventListener('click',e=>{if(swiped){swiped=false;return}const pl=e.target.closest('[data-vplay]');if(pl){vnToggle(pl.dataset.vplay);return}const q=e.target.closest('[data-goto]');
   if(q){const t=document.getElementById('m-'+q.dataset.goto);if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}else banner('That message is too old to show');return}
   const b=e.target.closest('[data-mid]');if(b)msgMenu(b.dataset.mid)});
 /* swipe a message to the right to reply, like WhatsApp */
@@ -2518,7 +2533,40 @@ $('chatList').addEventListener('touchend',()=>{if(!swEl)return;const el=swEl;swE
 $('replyCancel').onclick=cancelReply;
 $('chatList').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=e.target.closest('[data-mid]');if(b)msgMenu(b.dataset.mid)}});
 $('editCancel').onclick=cancelEdit;
-$('chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chatText').value;$('chatText').value='';sendChat(v)});
+$('chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chatText').value;$('chatText').value='';micSwap();sendChat(v)});
+/* ---- voice notes ---- */
+const micSwap=()=>{const t=!!$('chatText').value.trim();$('sendBtn').hidden=!t;$('micBtn').hidden=t};
+$('chatText').addEventListener('input',micSwap);
+let rec=null,recChunks=[],recStream=null,recT0=0,recTick=0,recSendIt=false;
+const VMAX=120;
+function recUI(on){$('recBar').hidden=!on;$('chatForm').hidden=on;if(on){$('recTime').textContent='0:00'}}
+async function recStart(){if(!need()||!needMe())return;const NA=window.AndroidApp;
+  if(NA&&!NA.canMic){banner('Please download the new version of the app to send voice notes 🎤');try{open('meSheet')}catch(e){}return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){banner('Voice notes don’t work on this phone yet');return}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){banner('Allow the microphone to send voice notes 🎤');return}
+  const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})||'';
+  try{rec=new MediaRecorder(recStream,mime?{mimeType:mime,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000})}catch(e){rec=new MediaRecorder(recStream)}
+  recChunks=[];recSendIt=false;rec.ondataavailable=ev=>{if(ev.data&&ev.data.size)recChunks.push(ev.data)};rec.onstop=recDone;
+  rec.start(1000);recT0=Date.now();recUI(true);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  clearInterval(recTick);recTick=setInterval(()=>{const s=(Date.now()-recT0)/1000;$('recTime').textContent=fmtDur(s);if(s>=VMAX)recStop(true)},250)}
+function recStop(send){if(!rec)return;recSendIt=send;clearInterval(recTick);try{rec.stop()}catch(e){recDone()}}
+async function recDone(){const dur=(Date.now()-recT0)/1000,type=(rec&&rec.mimeType)||'audio/webm';try{recStream&&recStream.getTracks().forEach(t=>t.stop())}catch(e){}rec=null;recStream=null;recUI(false);
+  if(!recSendIt)return;if(dur<1){banner('Hold on a bit longer, that was too short');return}
+  const blob=new Blob(recChunks,{type});recChunks=[];if(blob.size>900000){banner('That voice note is too long to send');return}
+  const d=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(blob)});if(!d)return;
+  const vid=newId('v');try{await db.doc('voice/'+vid).set({d,at:Date.now(),by:me,dur:Math.round(dur)})}catch(e){status('Voice note didn’t send. Check your connection.');return}
+  vnCache[vid]=d;sendChat('🎤 Voice note',{vid,dur:Math.round(dur)})}
+$('micBtn').onclick=recStart;$('recCancel').onclick=()=>recStop(false);$('recSend').onclick=()=>recStop(true);
+const vnCache={};let vnPlaying='',vnAudio=null;
+function vnPaint(){document.querySelectorAll('[data-vn]').forEach(el=>{const vid=el.dataset.vn,on=vid===vnPlaying,btn=el.querySelector('.vplay');if(btn)btn.textContent=on?'❚❚':'▶';
+  const x=chat.find(m=>m.voice&&m.voice.vid===vid),dur=x?x.voice.dur:0,t=on&&vnAudio?vnAudio.currentTime:0,frac=on&&dur?Math.min(1,t/dur):0,bars=el.querySelectorAll('.vbar b');
+  bars.forEach((b,i)=>b.classList.toggle('on',i<frac*bars.length));const dl=el.querySelector('.vdur');if(dl)dl.textContent=fmtDur(on?t:dur)})}
+function vnStop(){if(vnAudio){try{vnAudio.pause()}catch(e){}}vnAudio=null;vnPlaying='';vnPaint()}
+async function vnToggle(vid){if(vnPlaying===vid){vnStop();return}vnStop();vnPlaying=vid;vnPaint();
+  let d=vnCache[vid];if(!d){try{const s=await db.doc('voice/'+vid).get();d=s.exists&&s.data().d}catch(e){}if(!d){vnPlaying='';vnPaint();banner('Couldn’t load the voice note. Check your connection.');return}vnCache[vid]=d}
+  if(vnPlaying!==vid)return;const a=new Audio(d);vnAudio=a;a.ontimeupdate=vnPaint;a.onended=()=>{if(vnAudio===a)vnStop()};
+  try{await a.play()}catch(e){vnStop();banner('Couldn’t play the voice note')}}
+
 $('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)sendChat(b.dataset.q)});
 $('chatText').addEventListener('input',()=>{if(room&&me&&Date.now()-lastTypingSent>2000){lastTypingSent=Date.now();room.emit('typing',{from:me}).catch(()=>{})}});
 

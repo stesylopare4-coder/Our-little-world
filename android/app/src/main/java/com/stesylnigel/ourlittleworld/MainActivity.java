@@ -13,6 +13,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -29,6 +30,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
+    private PermissionRequest micRequest;
     private String geoOrigin;
     private ValueCallback<Uri[]> fileCallback;
     private boolean pendingChat;
@@ -67,6 +69,21 @@ public class MainActivity extends Activity {
                 if (hasFine()) { cb.invoke(origin, true, false); return; }
                 geoOrigin = origin; geoCallback = cb;
                 requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+            }
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(() -> {
+                    boolean wantsMic = false;
+                    for (String res : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) wantsMic = true;
+                    String host = r.getOrigin() != null ? r.getOrigin().getHost() : "";
+                    if (!wantsMic || host == null || !host.endsWith("github.io")) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return;
+                    }
+                    if (micRequest != null) micRequest.deny();
+                    micRequest = r;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
+                });
             }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -131,6 +148,12 @@ public class MainActivity extends Activity {
             geoCallback = null;
         }
         if (req == 3 && hasFine()) startSharingService();
+        if (req == 5 && micRequest != null) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else micRequest.deny();
+            micRequest = null;
+        }
     }
 
     private void startSharingService() {
@@ -140,6 +163,7 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
+        @JavascriptInterface public boolean canMic() { return true; }
 
         @JavascriptInterface public void setUser(String me, String partner) {
             Store.get(MainActivity.this).setUser(me, partner);

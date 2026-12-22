@@ -22,8 +22,8 @@ page, code, tail = src[:i], src[i + len("<script>"):j], src[j + len("</script>")
 code = rep(code, "const blob=id=>'/_blob/'+encodeURIComponent(id);", "const blob=id=>window.olwBlob(id);")
 code = rep(code, "const APP_URL='https://claude.ai/artifact/RpDYeKvumpCijaR5wZ2CWR';", "const APP_URL='https://stesylopare4-coder.github.io/Our-little-world/';")
 code = rep(code, "const open=id=>{$(id).hidden=false},", "const open=id=>{$(id).hidden=false;try{history.pushState({sheet:id},'')}catch(e){}},")
-code = rep(code, "  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{})})}",
-           "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});\n  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{})})}")
+code = rep(code, "  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{}),...(x.voice?{voice:x.voice}:{})})}",
+           "  db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});\n  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{}),...(x.voice?{voice:x.voice}:{})})}")
 code = code.replace("Sign in to Claude to", "Sign in to")
 code = rep(code, "    if(!me)open('meSheet');\n", "")
 # the first app's export belongs there only; the new app gets Import instead

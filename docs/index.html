@@ -1027,7 +1027,34 @@ function begin(u){
     if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
+  if(NA&&NA.setAuth){setTimeout(checkUpdate,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }
+/* ---------- one-tap app updates ---------- */
+const DL_PAGE='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';
+let updChecked=0,updUrl='',updEl=null;
+function updBox(html){if(!updEl){updEl=document.createElement('div');updEl.id='olwUpdBox';updEl.setAttribute('role','status');
+  updEl.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--deep);color:var(--bg);padding:12px 14px;border-radius:18px;font-weight:800;box-shadow:0 10px 24px -8px #0008;display:flex;align-items:center;gap:10px;font-size:15px';
+  document.body.appendChild(updEl);updEl.addEventListener('click',e=>{const b=e.target.closest('[data-upd]');if(!b)return;
+    if(b.dataset.upd==='go'&&updUrl){updBox('<span style="flex:1">Getting the update ready…</span>');try{NA.installUpdate(updUrl)}catch(x){}}
+    if(b.dataset.upd==='later'){updEl.remove();updEl=null;try{localStorage.setItem('olw-upd-later',String(Date.now()))}catch(x){}}})}
+  updEl.innerHTML=html}
+const updBtn=(k,t,solid)=>`<button data-upd="${k}" style="flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-weight:800;border:0;${solid?'background:var(--bg);color:var(--deep)':'background:transparent;color:var(--bg);text-decoration:underline'}">${t}</button>`;
+function checkUpdate(){if(!NA)return;
+  if(!NA.version){let later=0;try{later=+localStorage.getItem('olw-upd-later')||0}catch(x){}if(Date.now()-later<6*3600e3)return;
+    updBox(`<span style="flex:1">📲 One last download: this new version updates itself with one tap from now on. You stay logged in.</span><a href="${DL_PAGE}" style="flex:none;background:var(--bg);color:var(--deep);border-radius:999px;padding:10px 14px;text-decoration:none">Get it</a>${updBtn('later','Later')}`);return}
+  if(Date.now()-updChecked<30*60e3)return;updChecked=Date.now();
+  fetch('https://api.github.com/repos/stesylopare4-coder/Our-little-world/releases/latest',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
+    const n=+String(d.tag_name||'').replace('app-',''),a=(d.assets||[]).find(x=>x.name==='our-little-world.apk');let v=0;try{v=NA.version()}catch(x){}
+    if(!a||!n||n<=v)return;let later=0;try{later=+localStorage.getItem('olw-upd-later')||0}catch(x){}if(Date.now()-later<6*3600e3)return;
+    updUrl=a.browser_download_url;updBox(`<span style="flex:1">✨ A new update is ready</span>${updBtn('later','Later')}${updBtn('go','Update',1)}`)}).catch(()=>{})}
+window.olwUpd=(state,info)=>{if(state==='progress')updBox(`<span style="flex:1">Downloading the update… ${+info>=0?info+'%':''}</span>`);
+  else if(state==='allow')updBox(`<span style="flex:1">Android will ask you to allow <b>Our little world</b> to install updates. Turn it on, then come back here.</span>`);
+  else if(state==='installing')updBox('<span style="flex:1">Almost there…</span>');
+  else if(state==='confirm')updBox('<span style="flex:1">Tap <b>Update</b> or <b>Install</b> on the next screen. You’ll stay logged in 💜</span>');
+  else if(state==='done'){if(updEl){updEl.remove();updEl=null}}
+  else if(state==='cancelled')updBox(`<span style="flex:1">Update cancelled.</span>${updBtn('later','Later')}${updBtn('go','Try again',1)}`);
+  else updBox(`<span style="flex:1">The update didn’t finish. Check your internet and try again.</span>${updBtn('later','Later')}${updBtn('go','Try again',1)}`)};
+
 document.addEventListener('visibilitychange',()=>{if(NA)try{NA.foreground(document.visibilityState==='visible')}catch(e){}});
 
 /* ---------- Near you ---------- */

@@ -868,6 +868,20 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 .bub[data-mid]{cursor:pointer}.bub.editing{outline:2px solid var(--acc)}.bub.del{font-style:italic;color:var(--soft)}
 .editBar{display:flex;justify-content:space-between;align-items:center;margin:0 10px;padding:4px 6px 4px 14px;background:var(--card);border-radius:14px;border-left:4px solid var(--acc);font-weight:800;font-size:14px;color:var(--deep)}
 .editBar[hidden]{display:none}
+.replyBar{display:flex;align-items:center;gap:8px;margin:0 10px;padding:6px 6px 6px 12px;background:var(--card);border-radius:14px;border-left:4px solid var(--acc)}
+.replyBar[hidden]{display:none}.replyBar .rb{flex:1;min-width:0}.replyBar b{display:block;font-size:14px;color:var(--acc)}.replyBar span{display:block;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replyBar button{min-height:36px;width:36px;padding:0}
+.quote{display:block;width:100%;text-align:left;background:#0000000f;border-left:4px solid var(--acc);border-radius:8px;padding:4px 8px;margin:0 0 4px;min-height:0;font-weight:400;color:var(--ink);white-space:normal}
+.quote b{display:block;font-size:13px;color:var(--acc)}.quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--soft)}
+.quote.me{border-left-color:var(--deep)}.quote.me b{color:var(--deep)}
+.bub{position:relative;touch-action:pan-y;transition:transform .15s}.bub.flash{animation:flash 1.2s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px #ffd84d}100%{box-shadow:0 1px 1px #0002}}
+.bub .swipeIc{position:absolute;left:-34px;top:50%;transform:translateY(-50%);font-size:20px;opacity:0}
+.reacts{display:flex;gap:2px;position:absolute;bottom:-14px;background:var(--card);border-radius:999px;padding:1px 6px;box-shadow:0 1px 3px #0003;font-size:15px;line-height:1.4;white-space:nowrap}
+.bub.me .reacts{right:8px}.bub.them .reacts{left:8px}.bub.hasR{margin-bottom:14px}
+.mmR{display:flex;justify-content:space-between;gap:4px;background:var(--bg);border-radius:999px;padding:6px;margin-bottom:6px}
+.mm .mmR button{width:auto;flex:1;margin:0;padding:0;min-height:46px;font-size:28px;text-align:center;background:none;border-radius:50%}
+.mm .mmR button[aria-pressed=true]{background:var(--lav)}
 .mm{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s}
 .mm button{display:block;width:100%;background:var(--bg);color:var(--ink);margin-top:8px;text-align:left;padding:0 18px}
 .mmTxt{margin:0 0 6px;color:var(--soft);font-size:15px;max-height:5em;overflow:hidden}
@@ -881,6 +895,7 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
   <div id="chatList" aria-live="polite"></div>
   <div id="typing"></div>
   <div class="quick" id="quick"></div>
+  <div class="replyBar" id="replyBar" hidden><div class="rb"><b id="replyWho"></b><span id="replyTxt"></span></div><button type="button" class="x" id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div class="editBar" id="editBar" hidden><span>✏️ Editing message</span><button type="button" class="x" id="editCancel">Cancel</button></div>
   <form class="chatIn" id="chatForm"><input type="text" id="chatText" maxlength="500" placeholder="Message…" autocomplete="off" aria-label="Message"><button class="pink" type="submit" aria-label="Send">➤</button></form>
 </div></div>
@@ -2429,7 +2444,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const QUICK=['Your turn! ⏰','Hurry up 😴','Easy win 😎','You’re going down 😈','Lucky move 🍀','Not fair 😤','Good game 🤝','Rematch? 🔁','Love you 💜'];
 $('quick').innerHTML=QUICK.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
 const chatOpen=()=>!$('chatSheet').hidden;
-const cleanMsg=x=>({id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,500),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted});
+const REACTS=['❤️','😂','😮','😢','🙏','👍','🔥','😘'];
+const cleanReply=r=>r&&typeof r==='object'&&typeof r.id==='string'&&NAMES.includes(r.from)?{id:r.id.slice(0,60),from:r.from,text:String(r.text||'').slice(0,120)}:null;
+const cleanReacts=r=>{const o={};if(r&&typeof r==='object')for(const n of NAMES)if(REACTS.includes(r[n]))o[n]=r[n];return o};
+const cleanMsg=x=>{const o={id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,500),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted};const r=cleanReply(x.reply);if(r&&!x.deleted)o.reply=r;const rs=cleanReacts(x.reacts);if(Object.keys(rs).length&&!x.deleted)o.reacts=rs;return o};
 function chatIn(d){if(!d||typeof d.text!=='string'||!NAMES.includes(d.from)||!Number.isFinite(+d.at)||typeof d.id!=='string')return;
   const i=chat.findIndex(x=>x.id===d.id);if(i>=0){chat[i]=cleanMsg(d);chatChanged(false);return}chat.push(cleanMsg(d));chatChanged(true)}
 function chatChanged(fresh){
@@ -2444,13 +2462,16 @@ let lastToast='',toastT=0;
 function msgToast(x){lastToast=x.id;const t=$('msgToast');t.innerHTML=`<span class="av">${esc(x.from[0])}</span><span class="tx"><b>${esc(x.from)}</b><span>${esc(x.text.slice(0,120))}</span></span>`;
   t.hidden=false;t.classList.remove('in');void t.offsetWidth;t.classList.add('in');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},5000)}
+function quoteHtml(r){if(!r)return '';const o=chat.find(m=>m.id===r.id),t=o?(o.deleted?'🚫 This message was deleted':o.text):r.text;
+  return `<button type="button" class="quote${r.from===me?' me':''}" data-goto="${esc(r.id)}"><b>${r.from===me?'You':esc(r.from)}</b><span>${esc(t)}</span></button>`}
+function reactsHtml(r){const v=r?Object.values(r):[];if(!v.length)return '';const u=[...new Set(v)];return `<span class="reacts" aria-label="Reactions">${u.join('')}${v.length>1&&u.length===1?' 2':''}</span>`}
 function renderChat(){
   const P=partner(),theirRead=+(chatRead[P]||0),list=$('chatList'),atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
   let h='',lastDay='';
   for(const x of chat){const day=sentAt(x.at).split(',')[0];if(day!==lastDay){h+=`<p class="day">${esc(day)}</p>`;lastDay=day}
     const mine=x.from===me,tm=new Date(x.at).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true});
     h+=x.deleted?`<div class="bub ${mine?'me':'them'} del">🚫 ${mine?'You deleted this message':'This message was deleted'}<small>${esc(tm)}</small></div>`
-      :`<div class="bub ${mine?'me':'them'}${chatEditing===x.id?' editing':''}" ${mine?`data-mid="${esc(x.id)}" role="button" tabindex="0"`:''}>${esc(x.text)}<small>${x.edited?'edited · ':''}${esc(tm)}${mine?`<span class="ticks${theirRead>=x.at?' read':''}">${theirRead>=x.at?'✓✓':'✓'}</span>`:''}</small></div>`}
+      :`<div class="bub ${mine?'me':'them'}${chatEditing===x.id?' editing':''}${x.reacts&&Object.keys(x.reacts).length?' hasR':''}" id="m-${esc(x.id)}" data-mid="${esc(x.id)}" role="button" tabindex="0"><span class="swipeIc">↩️</span>${quoteHtml(x.reply)}${esc(x.text)}${reactsHtml(x.reacts)}<small>${x.edited?'edited · ':''}${esc(tm)}${mine?`<span class="ticks${theirRead>=x.at?' read':''}">${theirRead>=x.at?'✓✓':'✓'}</span>`:''}</small></div>`}
   list.innerHTML=h||`<p class="day">Say hi to ${esc(P)} 👋</p>`;if(atBottom||!list.dataset.seen){list.scrollTop=list.scrollHeight;list.dataset.seen='1'}
 }
 let readT=0;
@@ -2460,22 +2481,41 @@ function showTyping(){$('typing').textContent=`${partner()} is typing…`;clearT
 let chatEditing='';
 async function saveMsg(x){chatChanged(false);renderChat();if(room)try{room.emit('chat',x)}catch(e){}
   try{const{id,...rest}=x;await db.doc('chat/'+id).set(rest)}catch(e){status('Couldn’t update the message. Check your connection.')}}
-function msgMenu(id){const x=chat.find(m=>m.id===id);if(!x||x.from!==me||x.deleted)return;
-  $('msgMenu').innerHTML=`<div class="mm"><p class="mmTxt">${esc(x.text)}</p><button data-mm="edit">✏️ Edit</button><button data-mm="del" style="color:#e5484d">🗑️ Delete for everyone</button><button data-mm="x">Cancel</button></div>`;$('msgMenu').hidden=false;$('msgMenu').dataset.id=id}
-$('msgMenu')?.addEventListener('click',e=>{const b=e.target.closest('[data-mm]'),id=$('msgMenu').dataset.id;if(e.target===$('msgMenu')||!b){if(e.target===$('msgMenu'))$('msgMenu').hidden=true;return}
+function msgMenu(id){const x=chat.find(m=>m.id===id);if(!x||x.deleted)return;const mine=x.from===me,myR=(x.reacts||{})[me];
+  $('msgMenu').innerHTML=`<div class="mm"><div class="mmR">${REACTS.map(r=>`<button data-react="${r}" aria-pressed="${myR===r}" aria-label="React ${r}">${r}</button>`).join('')}</div><p class="mmTxt">${esc(x.text)}</p><button data-mm="reply">↩️ Reply</button><button data-mm="copy">📋 Copy</button>${mine?`<button data-mm="edit">✏️ Edit</button><button data-mm="del" style="color:#e5484d">🗑️ Delete for everyone</button>`:''}<button data-mm="x">Cancel</button></div>`;$('msgMenu').hidden=false;$('msgMenu').dataset.id=id}
+$('msgMenu')?.addEventListener('click',e=>{const rb=e.target.closest('[data-react]'),id0=$('msgMenu').dataset.id;
+  if(rb){$('msgMenu').hidden=true;const x=chat.find(m=>m.id===id0);if(!x||!me)return;const r={...(x.reacts||{})};if(r[me]===rb.dataset.react)delete r[me];else r[me]=rb.dataset.react;x.reacts=r;saveMsg({...x});
+    if(x.from!==me&&r[me]&&window.olwNotify)try{window.olwNotify('chat',`${me} reacted ${r[me]} to "${x.text.slice(0,60)}"`,'#chat')}catch(err){}return}
+  const b=e.target.closest('[data-mm]'),id=id0;if(e.target===$('msgMenu')||!b){if(e.target===$('msgMenu'))$('msgMenu').hidden=true;return}
   $('msgMenu').hidden=true;const x=chat.find(m=>m.id===id);if(!x)return;
-  if(b.dataset.mm==='edit'){chatEditing=id;$('chatText').value=x.text;$('editBar').hidden=false;$('chatText').focus();renderChat()}
+  if(b.dataset.mm==='reply')startReply(x);
+  if(b.dataset.mm==='copy')try{navigator.clipboard.writeText(x.text);banner('Copied')}catch(err){}
+  if(b.dataset.mm==='edit'){cancelReply();chatEditing=id;$('chatText').value=x.text;$('editBar').hidden=false;$('chatText').focus();renderChat()}
   if(b.dataset.mm==='del'){Object.assign(x,{deleted:true,text:'',edited:false});if(chatEditing===id)cancelEdit();saveMsg({...x})}});
+let chatReply=null;
+function startReply(x){if(!x||x.deleted)return;if(chatEditing)cancelEdit();chatReply={id:x.id,from:x.from,text:x.text.slice(0,120)};
+  $('replyWho').textContent=x.from===me?'Replying to yourself':`Replying to ${x.from}`;$('replyTxt').textContent=x.text;$('replyBar').hidden=false;$('chatText').focus()}
+function cancelReply(){chatReply=null;$('replyBar').hidden=true}
 function cancelEdit(){chatEditing='';$('editBar').hidden=true;$('chatText').value='';renderChat()}
 async function sendChat(text){text=String(text||'').trim().slice(0,500);if(!text||!need()||!needMe())return;
   if(chatEditing){const x=chat.find(m=>m.id===chatEditing);chatEditing='';$('editBar').hidden=true;if(x&&!x.deleted&&x.text!==text){Object.assign(x,{text,edited:true});saveMsg({...x})}else renderChat();return}
-  const x={id:newId('c'),from:me,text,at:Date.now()};chat.push(x);chatChanged(false);if(chatOpen())renderChat();
+  const x={id:newId('c'),from:me,text,at:Date.now()};if(chatReply){x.reply=chatReply;cancelReply()}chat.push(x);chatChanged(false);if(chatOpen())renderChat();
   if(room)try{room.emit('chat',x)}catch(e){}
   db.doc('chatmeta/last').set({from:x.from,text:x.text,at:x.at,id:x.id}).catch(()=>{});window.olwNotify&&window.olwNotify('chat',x.text,'#chat');
-  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at})}catch(e){status('Message didn’t send. Check your connection.')}}
+  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,at:x.at,...(x.reply?{reply:x.reply}:{})})}catch(e){status('Message didn’t send. Check your connection.')}}
 $('msgToast').onclick=()=>{$('msgToast').hidden=true;$('chatFab').click()};
 $('chatFab').onclick=()=>{if(!me){open('meSheet');return}open('chatSheet');$('chatBadge').hidden=true;renderOnline();renderChat();$('chatList').scrollTop=1e9;markChatRead()};
-$('chatList').addEventListener('click',e=>{const b=e.target.closest('[data-mid]');if(b)msgMenu(b.dataset.mid)});
+$('chatList').addEventListener('click',e=>{if(swiped){swiped=false;return}const q=e.target.closest('[data-goto]');
+  if(q){const t=document.getElementById('m-'+q.dataset.goto);if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}else banner('That message is too old to show');return}
+  const b=e.target.closest('[data-mid]');if(b)msgMenu(b.dataset.mid)});
+/* swipe a message to the right to reply, like WhatsApp */
+let swX=0,swY=0,swEl=null,swiped=false;
+$('chatList').addEventListener('touchstart',e=>{const b=e.target.closest('.bub[data-mid]');swEl=b;if(!b)return;swX=e.touches[0].clientX;swY=e.touches[0].clientY},{passive:true});
+$('chatList').addEventListener('touchmove',e=>{if(!swEl)return;const dx=e.touches[0].clientX-swX,dy=Math.abs(e.touches[0].clientY-swY);if(dy>30&&dx<20){swEl.style.transform='';swEl=null;return}
+  const d=Math.max(0,Math.min(dx,80));swEl.style.transform=`translateX(${d}px)`;const ic=swEl.querySelector('.swipeIc');if(ic)ic.style.opacity=Math.min(1,d/60)},{passive:true});
+$('chatList').addEventListener('touchend',()=>{if(!swEl)return;const el=swEl;swEl=null;const m=/translateX\((\d+)/.exec(el.style.transform),d=m?+m[1]:0;el.style.transform='';const ic=el.querySelector('.swipeIc');if(ic)ic.style.opacity=0;
+  if(d>=60){swiped=true;setTimeout(()=>{swiped=false},400);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}startReply(chat.find(x=>x.id===el.dataset.mid))}});
+$('replyCancel').onclick=cancelReply;
 $('chatList').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=e.target.closest('[data-mid]');if(b)msgMenu(b.dataset.mid)}});
 $('editCancel').onclick=cancelEdit;
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chatText').value;$('chatText').value='';sendChat(v)});

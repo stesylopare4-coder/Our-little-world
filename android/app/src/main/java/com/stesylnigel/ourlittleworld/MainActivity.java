@@ -3,6 +3,8 @@ package com.stesylnigel.ourlittleworld;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
@@ -21,6 +23,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +35,9 @@ public class MainActivity extends Activity {
     static volatile boolean inForeground = false;
 
     private WebView web;
+    private static MainActivity current;
+    private String pendingUpdate;
+    private volatile boolean updating = false;
     private GeolocationPermissions.Callback geoCallback;
     private PermissionRequest micRequest;
     private String geoOrigin;
@@ -38,6 +47,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        current = this;
         getWindow().setStatusBarColor(0xFF5B3C99);
         web = new WebView(this);
         setContentView(web);
@@ -73,16 +83,19 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest r) {
                 runOnUiThread(() -> {
-                    boolean wantsMic = false;
-                    for (String res : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) wantsMic = true;
                     String host = r.getOrigin() != null ? r.getOrigin().getHost() : "";
-                    if (!wantsMic || host == null || !host.endsWith("github.io")) { r.deny(); return; }
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return;
+                    if (host == null || !host.endsWith("github.io")) { r.deny(); return; }
+                    List<String> need = new ArrayList<>();
+                    boolean any = false;
+                    for (String res : r.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) { any = true; if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO); }
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) { any = true; if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.CAMERA); }
                     }
+                    if (!any) { r.deny(); return; }
+                    if (need.isEmpty()) { grantMedia(r); return; }
                     if (micRequest != null) micRequest.deny();
                     micRequest = r;
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 5);
+                    requestPermissions(need.toArray(new String[0]), 5);
                 });
             }
             @Override
@@ -107,7 +120,71 @@ public class MainActivity extends Activity {
         if ("chat".equals(open) || "#chat".equals(open)) web.evaluateJavascript("window.openChat&&window.openChat()", null);
         else if (open != null && open.startsWith("#")) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(open), null);
     }
-    @Override protected void onResume() { super.onResume(); inForeground = true; }
+    @Override protected void onResume() {
+        super.onResume(); inForeground = true; current = this;
+        if (pendingUpdate != null && getPackageManager().canRequestPackageInstalls()) { String u = pendingUpdate; pendingUpdate = null; startUpdate(u); }
+    }
+    @Override protected void onDestroy() { if (current == this) current = null; super.onDestroy(); }
+
+    private void grantMedia(PermissionRequest r) {
+        List<String> ok = new ArrayList<>();
+        for (String res : r.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ok.add(res);
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) ok.add(res);
+        }
+        if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
+    }
+    /* ---------- one-tap updates ---------- */
+    static void updateState(String state, String info) {
+        MainActivity a = current;
+        if (a == null || a.web == null) return;
+        if (!"confirm".equals(state)) a.updating = false;
+        String js = "window.olwUpd&&window.olwUpd(" + org.json.JSONObject.quote(state) + "," + org.json.JSONObject.quote(info == null ? "" : info) + ")";
+        a.runOnUiThread(() -> { try { a.web.evaluateJavascript(js, null); } catch (Exception ignored) { } });
+    }
+    private void startUpdate(String url) {
+        if (updating) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            pendingUpdate = url;
+            updateState("allow", "");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+            return;
+        }
+        updating = true;
+        new Thread(() -> {
+            PackageInstaller.Session session = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setInstanceFollowRedirects(true); c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                c.connect();
+                if (c.getResponseCode() != 200) throw new Exception("Download failed (" + c.getResponseCode() + ")");
+                long len = c.getContentLengthLong();
+                PackageInstaller pi = getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp.setAppPackageName(getPackageName());
+                if (len > 0) sp.setSize(len);
+                int id = pi.createSession(sp);
+                session = pi.openSession(id);
+                try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("app.apk", 0, len > 0 ? len : -1)) {
+                    byte[] buf = new byte[65536]; long done = 0; int n, last = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); done += n;
+                        int pct = len > 0 ? (int) (done * 100 / len) : -1;
+                        if (pct != last && (pct % 5 == 0 || pct < 0)) { last = pct; updateState("progress", String.valueOf(pct)); }
+                    }
+                    session.fsync(out);
+                }
+                Intent i = new Intent(this, UpdateReceiver.class);
+                PendingIntent p = PendingIntent.getBroadcast(this, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                updateState("installing", "");
+                session.commit(p.getIntentSender());
+                session.close();
+            } catch (Exception e) {
+                if (session != null) try { session.abandon(); } catch (Exception ignored) { }
+                updateState("error", e.getMessage() == null ? "" : e.getMessage());
+            }
+        }).start();
+    }
     @Override protected void onPause() { super.onPause(); inForeground = false; }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
@@ -148,12 +225,7 @@ public class MainActivity extends Activity {
             geoCallback = null;
         }
         if (req == 3 && hasFine()) startSharingService();
-        if (req == 5 && micRequest != null) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            else micRequest.deny();
-            micRequest = null;
-        }
+        if (req == 5 && micRequest != null) { grantMedia(micRequest); micRequest = null; }
     }
 
     private void startSharingService() {
@@ -164,6 +236,13 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public boolean canMic() { return true; }
+        @JavascriptInterface public int version() {
+            try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Exception e) { return 0; }
+        }
+        @JavascriptInterface public void installUpdate(String url) {
+            if (url == null || !url.startsWith("https://github.com/stesylopare4-coder/Our-little-world/releases/download/")) return;
+            runOnUiThread(() -> startUpdate(url));
+        }
 
         @JavascriptInterface public void setUser(String me, String partner) {
             Store.get(MainActivity.this).setUser(me, partner);

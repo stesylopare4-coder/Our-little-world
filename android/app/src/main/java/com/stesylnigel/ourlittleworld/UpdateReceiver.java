@@ -13,16 +13,16 @@ public class UpdateReceiver extends BroadcastReceiver {
             Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try { c.startActivity(confirm); MainActivity.updateState("confirm", ""); }
-                catch (Exception e) { MainActivity.updateState("error", "Couldn't open the installer"); }
+                try { c.startActivity(confirm); AppActivity.updateState("confirm", ""); }
+                catch (Exception e) { AppActivity.updateState("error", "Couldn't open the installer"); }
             }
         } else if (st == PackageInstaller.STATUS_SUCCESS) {
-            MainActivity.updateState("done", "");
+            AppActivity.updateState("done", "");
         } else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) {
-            MainActivity.updateState("cancelled", "");
+            AppActivity.updateState("cancelled", "");
         } else {
             String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            MainActivity.updateState("error", msg == null ? "" : msg);
+            AppActivity.updateState("error", msg == null ? "" : msg);
         }
     }
 }

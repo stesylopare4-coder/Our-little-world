@@ -117,6 +117,7 @@ public class LocationService extends Service implements LocationListener {
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            if (!AppActivity.inForeground) Season.apply(getApplicationContext());
             Store st = Store.get(LocationService.this);
             if (!st.signedIn()) { stopSelf(); return; }
             if (st.sharing()) { sendLocation(); checkPartner(); }
@@ -176,7 +177,7 @@ public class LocationService extends Service implements LocationListener {
         try {
             org.json.JSONArray docs = st.listDocs("inbox/" + st.me() + "/items?orderBy=at%20desc&pageSize=20");
             long seen = st.getLong("inboxSeen"), newest = seen;
-            boolean quiet = MainActivity.inForeground;
+            boolean quiet = AppActivity.inForeground;
             int n = docs.length();
             for (int k = n - 1; k >= 0; k--) {
                 JSONObject d = docs.getJSONObject(k);
@@ -219,7 +220,7 @@ public class LocationService extends Service implements LocationListener {
     }
 
     private PendingIntent openApp(String link) {
-        Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent i = new Intent(this, AppActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (link != null && !link.isEmpty()) i.putExtra("open", link);
         int code = link == null ? 1 : 100 + Math.abs(link.hashCode() % 1000);
         return PendingIntent.getActivity(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

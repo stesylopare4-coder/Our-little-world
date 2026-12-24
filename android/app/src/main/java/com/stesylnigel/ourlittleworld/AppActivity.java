@@ -30,12 +30,12 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class AppActivity extends Activity {
     static final String HOME = "https://stesylopare4-coder.github.io/Our-little-world/";
     static volatile boolean inForeground = false;
 
     private WebView web;
-    private static MainActivity current;
+    private static AppActivity current;
     private String pendingUpdate;
     private volatile boolean updating = false;
     private GeolocationPermissions.Callback geoCallback;
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
     }
     /* ---------- one-tap updates ---------- */
     static void updateState(String state, String info) {
-        MainActivity a = current;
+        AppActivity a = current;
         if (a == null || a.web == null) return;
         if (!"confirm".equals(state)) a.updating = false;
         String js = "window.olwUpd&&window.olwUpd(" + org.json.JSONObject.quote(state) + "," + org.json.JSONObject.quote(info == null ? "" : info) + ")";
@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
         }).start();
     }
     @Override protected void onPause() { super.onPause(); inForeground = false; }
+    @Override protected void onStop() { super.onStop(); Season.apply(getApplicationContext()); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
@@ -245,28 +246,28 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void setUser(String me, String partner) {
-            Store.get(MainActivity.this).setUser(me, partner);
+            Store.get(AppActivity.this).setUser(me, partner);
         }
 
         @JavascriptInterface public void foreground(boolean fg) { inForeground = fg; }
 
         @JavascriptInterface public void setAuth(String refreshToken, String me, String partner) {
-            Store st = Store.get(MainActivity.this);
+            Store st = Store.get(AppActivity.this);
             st.setUser(me, partner);
             st.setRefresh(refreshToken);
             st.setSignedIn(true);
-            runOnUiThread(MainActivity.this::startSharingService);
+            runOnUiThread(AppActivity.this::startSharingService);
         }
 
         @JavascriptInterface public void signOut() {
-            Store st = Store.get(MainActivity.this);
+            Store st = Store.get(AppActivity.this);
             st.setSharing(false);
             st.setSignedIn(false);
-            runOnUiThread(() -> stopService(new Intent(MainActivity.this, LocationService.class)));
+            runOnUiThread(() -> stopService(new Intent(AppActivity.this, LocationService.class)));
         }
 
         @JavascriptInterface public void startSharing(String refreshToken, String me, String partner) {
-            Store st = Store.get(MainActivity.this);
+            Store st = Store.get(AppActivity.this);
             st.setUser(me, partner);
             st.setRefresh(refreshToken);
             st.setSharing(true);
@@ -278,8 +279,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void stopSharing() {
-            Store.get(MainActivity.this).setSharing(false);
-            runOnUiThread(MainActivity.this::startSharingService); // keeps running for alerts, without location
+            Store.get(AppActivity.this).setSharing(false);
+            runOnUiThread(AppActivity.this::startSharingService); // keeps running for alerts, without location
         }
 
         @JavascriptInterface public void requestBackgroundLocation() {

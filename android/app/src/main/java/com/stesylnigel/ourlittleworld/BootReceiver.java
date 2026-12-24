@@ -8,6 +8,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        if (!AppActivity.inForeground) Season.apply(c);
         if (!Store.get(c).signedIn()) return;
         try { c.startForegroundService(new Intent(c, LocationService.class)); } catch (Exception ignored) { }
     }

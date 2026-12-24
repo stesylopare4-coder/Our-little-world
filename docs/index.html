@@ -804,6 +804,29 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
 #wall{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat}
 #wall::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--dim,.55)}
 #wall[hidden]{display:none}
+/* ---- Christmas theme ---- */
+#xmasScene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,#8c1528 0,#650d1c 40%,#3a0610 78%,#22030a 100%)}
+#xmasScene::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgb(0 0 0 / .45) 100%)}
+#xmasScene[hidden]{display:none}
+#xmasScene svg{position:absolute;display:block}
+#xmasScene .tree{left:50%;bottom:-2vh;height:80vh;max-height:780px;transform:translateX(-50%);filter:drop-shadow(0 10px 30px #0008)}
+#xmasScene .lt{animation:xl 1.6s ease-in-out infinite alternate}
+@keyframes xl{0%,35%{opacity:.12}100%{opacity:1}}
+#xmasScene .star{transform-origin:center;animation:xs 2.4s ease-in-out infinite}
+@keyframes xs{50%{filter:drop-shadow(0 0 10px #ffe680) brightness(1.25)}}
+#xmasScene .tin{top:-6px;height:46vh;width:46px;animation:xsw 5s ease-in-out infinite alternate;transform-origin:top center}
+#xmasScene .tin.l{left:2px}#xmasScene .tin.r{right:2px;animation-delay:-2.5s}
+@keyframes xsw{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+#xmasScene .flake{position:absolute;top:-12px;color:#fff;opacity:.75;animation:xf linear infinite}
+@keyframes xf{to{transform:translate(var(--dx,20px),105vh)}}
+#xmasScene .bokeh{position:absolute;border-radius:50%;filter:blur(5px);opacity:.28}
+body.xmas{background:transparent}
+body.xmas .hero{background:rgb(40 2 8 / .30);color:#fff8ee}
+body.xmas .hero *{--ink:#fff8ee;--soft:#ffe3cf}
+body.xmas .card{box-shadow:0 10px 28px -14px #000c}
+body.xmas .card h3{color:#b3202c}
+body.xmas .view>h2,body.xmas .view>h1,body.xmas .view>p,body.xmas .view>.muted,body.xmas .view>.head *,body.xmas .view>header:not(.hero) *{color:#fff8ee}
+@media (prefers-reduced-motion:reduce){#xmasScene .lt,#xmasScene .star,#xmasScene .tin,#xmasScene .flake{animation:none}}
 body.walled{background:transparent}
 body.walled .hero{background:color-mix(in srgb,var(--lav) 72%,transparent);backdrop-filter:blur(6px)}
 .sw{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
@@ -818,9 +841,11 @@ body.walled .hero{background:color-mix(in srgb,var(--lav) 72%,transparent);backd
 input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 </style>
 <div id="wall" hidden></div>
+<div id="xmasScene" hidden aria-hidden="true"></div>
 <div class="sheet" id="themeSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="thH">
   <h3 id="thH">Our theme</h3>
   <p class="muted" style="margin:0">Changes show on both your phones.</p>
+  <label>Seasonal theme</label><div class="row" style="margin-top:0"><button class="ghost" id="thXmas" aria-pressed="false">🎄 Christmas</button><button class="ghost" id="thXmasOff">Off</button></div>
   <label>Main colour</label><div class="sw" id="swBase"></div>
   <label>Accent colour</label><div class="sw" id="swAcc"></div>
   <label>Wallpaper</label>
@@ -1860,6 +1885,69 @@ $('tttBox').addEventListener('click',async e=>{
 });
 
 /* ================= THEME ================= */
+let xmasBuilt=false;
+function buildXmas(){if(xmasBuilt)return;xmasBuilt=true;const el=$('xmasScene');let rs=7;const R=()=>{rs=(rs*16807)%2147483647;return(rs-1)/2147483646},rn=(a,b)=>a+R()*(b-a),f1=v=>v.toFixed(1);
+  const W=400,H=560,cx=W/2,tiers=[[60,150,70],[110,250,120],[170,360,170],[240,470,215]];
+  const LC=[['#ffd84d','#fff6c8'],['#3dff7a','#d9ffe4'],['#ff3b3b','#ffd6d6']];
+  let g=`<defs>
+   <linearGradient id="xv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8a50"/><stop offset=".55" stop-color="#17603a"/><stop offset="1" stop-color="#0a3a22"/></linearGradient>
+   <linearGradient id="xh" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+   <radialGradient id="xwarm" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#ffcf6b" stop-opacity=".28"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient>
+   <radialGradient id="xgl"><stop offset="0" stop-color="#fff7c2"/><stop offset=".3" stop-color="#ffd84d" stop-opacity=".85"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></radialGradient>
+   <linearGradient id="xtr" x1="0" x2="1"><stop offset="0" stop-color="#2a170c"/><stop offset=".5" stop-color="#6b4226"/><stop offset="1" stop-color="#2a170c"/></linearGradient>
+   <radialGradient id="xfloor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf6b" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient>
+   <filter id="xbl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+   <filter id="xbl2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.4"/></filter>
+   ${[['r','#ff5a5a','#b3121f','#4a0008'],['g','#ffe27a','#c9932a','#5a3a00'],['b','#7cc0ff','#1f5fb3','#071d3d'],['p','#d58cff','#7b2d8a','#2a0a33']].map(([k,a,b,c])=>`<radialGradient id="xb${k}" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}
+  </defs>`;
+  /* glow on the floor, trunk, presents */
+  g+=`<ellipse cx="${cx}" cy="${H-6}" rx="230" ry="40" fill="url(#xfloor)"/><rect x="186" y="462" width="28" height="64" fill="url(#xtr)"/>`;
+  for(const [x,w,h,c,c2,rb] of [[112,62,46,'#a5121f','#6e0a14','#ffd84d'],[170,48,34,'#1d5fa6','#0f3768','#f4f4f4'],[226,66,52,'#c9932a','#8a6114','#a5121f'],[290,44,32,'#6d2a82','#3d1249','#ffd84d']]){
+    g+=`<rect x="${x}" y="${H-h}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${x}" y="${H-h}" width="${w}" height="${h}" rx="3" fill="url(#xh)"/><rect x="${x}" y="${H-h}" width="${w}" height="6" fill="#fff" opacity=".12"/>
+      <rect x="${x+w/2-4}" y="${H-h}" width="8" height="${h}" fill="${rb}"/><rect x="${x}" y="${H-h+h*.38}" width="${w}" height="7" fill="${rb}" opacity=".92"/>
+      <path d="M${x+w/2},${H-h} c-13,-15 -22,1 0,0 c13,-15 22,1 0,0" fill="none" stroke="${rb}" stroke-width="4.5" stroke-linecap="round"/>`}
+  /* tree */
+  const tierPath=(x0,top,bot,half,sc)=>{let d=`M${x0},${top} C${x0-half*.25},${top+(bot-top)*.35} ${x0-half*.7},${bot-(bot-top)*.25} ${x0-half},${bot}`;
+    const n=7;for(let i=0;i<n;i++){const a=x0-half+2*half*i/n,b=x0-half+2*half*(i+1)/n;d+=` Q${f1((a+b)/2)},${f1(bot+sc*(i%2?.75:1.1))} ${f1(b)},${f1(bot-1)}`}
+    return d+` C${x0+half*.7},${bot-(bot-top)*.25} ${x0+half*.25},${top+(bot-top)*.35} ${x0},${top} Z`};
+  const greens=['#072e19','#0b3d22','#11512d','#176338','#1e7643','#278b50','#36a463','#56c07d'];
+  tiers.forEach(([top,bot,half],ti)=>{const t0=top-40;
+    g+=`<path d="${tierPath(cx,t0+4,bot+6,half*1.02,16)}" fill="#03140b" opacity=".55" filter="url(#xbl2)"/>`;
+    g+=`<path d="${tierPath(cx,t0,bot,half,16)}" fill="url(#xv)"/>`;
+    /* branch layers */
+    for(let b=0;b<5;b++){const yy=t0+(bot-t0)*(.35+b*.14),hw=half*(.45+b*.12);g+=`<path d="${tierPath(cx+rn(-6,6),yy-26,Math.min(bot,yy+18),hw,9)}" fill="${greens[3+(b%3)]}" opacity=".35"/>`}
+    const P={};greens.forEach(c=>P[c]=[]);
+    for(let i=0;i<820;i++){const f=Math.pow(R(),.75),y=t0+10+f*(bot-t0-4),w=half*Math.min(1,(y-t0)/(bot-t0)*1.02)*.98,x=cx+rn(-w,w),side=x<cx?-1:1,
+      edge=Math.abs(x-cx)/Math.max(1,w),L=rn(3,7),a=Math.PI/2-side*(Math.PI/2)*rn(.3,.8)*(.55+edge*.45),
+      lit=side>0?.6:-.4,ci=Math.max(0,Math.min(greens.length-1,Math.round(3.2+lit*2+rn(-2,2)-(f>.9?1:0))));
+      P[greens[ci]].push(`M${f1(x)},${f1(y)} l${f1(Math.cos(a)*L)},${f1(Math.sin(a)*L)}`)}
+    for(const c of greens)g+=`<path d="${P[c].join(' ')}" stroke="${c}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
+    g+=`<path d="${tierPath(cx,t0,bot,half,16)}" fill="url(#xh)"/>`});
+  g+=`<ellipse cx="${cx}" cy="300" rx="190" ry="260" fill="url(#xwarm)"/>`;
+  /* baubles */
+  for(const [x,y,k,r] of [[172,196,'r',9],[236,262,'g',10],[146,326,'b',10],[266,380,'r',11],[118,438,'g',11],[302,448,'p',10],[205,418,'r',12],[242,148,'g',8],[188,300,'p',9],[92,460,'r',9],[330,350,'b',9]]){
+    g+=`<ellipse cx="${x+2}" cy="${y+r+4}" rx="${r*.8}" ry="${r*.35}" fill="#000" opacity=".25" filter="url(#xbl2)"/><line x1="${x}" y1="${y-r-7}" x2="${x}" y2="${y-r+1}" stroke="#d8c27a" stroke-width="1.2"/><rect x="${x-2.6}" y="${y-r-2}" width="5.2" height="4" rx="1" fill="#c9a94a"/>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="url(#xb${k})"/><ellipse cx="${x-r*.38}" cy="${y-r*.42}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".75" transform="rotate(-30 ${x-r*.38} ${y-r*.42})"/>`}
+  /* lights: a wire draped across each tier, glowing bulbs */
+  let k=0;tiers.forEach(([top,bot,half],ti)=>{const y0=top+(bot-top)*.22,y1=bot-8,ax=cx-half*.45,bx=cx+half*.95,mx=cx,my=(y0+y1)/2+22;
+    g+=`<path d="M${ax},${y0} Q${mx},${my} ${bx},${y1}" stroke="#0a1f12" stroke-width="1.2" fill="none" opacity=".7"/>`;
+    const n=7+ti*3;for(let i=0;i<=n;i++){const t=i/n,x=(1-t)*(1-t)*ax+2*(1-t)*t*mx+t*t*bx,y=(1-t)*(1-t)*y0+2*(1-t)*t*my+t*t*y1,[c,hc]=LC[k++%3],d=f1(R()*2),du=f1(1+R()*1.4);
+      g+=`<g class="lt" style="animation-delay:-${d}s;animation-duration:${du}s"><circle cx="${f1(x)}" cy="${f1(y+2)}" r="16" fill="${c}" opacity=".55" filter="url(#xbl)"/><ellipse cx="${f1(x)}" cy="${f1(y+2.5)}" rx="3.4" ry="4.6" fill="${c}"/><ellipse cx="${f1(x-.8)}" cy="${f1(y+1.2)}" rx="1.3" ry="1.9" fill="${hc}"/></g><rect x="${f1(x-1.8)}" y="${f1(y-3)}" width="3.6" height="2.6" rx=".6" fill="#2b3b2f"/>`}});
+  /* star */
+  const sp=[];for(let i=0;i<10;i++){const r=i%2?11:26,a=-Math.PI/2+i*Math.PI/5;sp.push(`${f1(cx+r*Math.cos(a))},${f1(24+r*Math.sin(a))}`)}
+  g+=`<circle cx="${cx}" cy="24" r="52" fill="url(#xgl)" class="lt" style="animation-duration:2.8s"/><polygon class="star" points="${sp.join(' ')}" fill="#ffd84d" stroke="#fff3a6" stroke-width="2" stroke-linejoin="round"/><polygon points="${sp.slice(0,6).join(' ')} ${cx},24" fill="#fff" opacity=".18"/>`;
+  /* tinsel strands from the top corners */
+  const tin=side=>{const cols=['#08321b','#0f4a29','#176338','#22834a','#36a463','#6fd394'];const P={};cols.forEach(c=>P[c]=[]);
+    for(let i=0;i<480;i++){const y=rn(0,400),x=23+rn(-8,8),a=rn(0,Math.PI*2),L=rn(5,13);P[cols[Math.min(5,Math.floor(Math.pow(R(),.8)*6))]].push(`M${f1(x)},${f1(y)} l${f1(Math.cos(a)*L)},${f1(Math.sin(a)*L*.55)}`)}
+    let t=`<line x1="23" y1="0" x2="23" y2="400" stroke="#0a3a20" stroke-width="13" stroke-linecap="round"/>`;
+    for(const c of cols)t+=`<path d="${P[c].join(' ')}" stroke="${c}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
+    for(let i=0;i<22;i++)t+=`<circle cx="${f1(23+rn(-9,9))}" cy="${f1(rn(8,392))}" r="1.3" fill="#fffbe0" class="lt" style="animation-delay:-${f1(R()*2)}s;animation-duration:${f1(.8+R())}s"/>`;
+    t+=`<line x1="23" y1="398" x2="23" y2="410" stroke="#d8c27a" stroke-width="1.5"/><circle cx="23" cy="423" r="13" fill="url(#xt${side})"/><ellipse cx="18.5" cy="417.5" rx="3.6" ry="2.2" fill="#fff" opacity=".7"/>`;
+    return `<svg class="tin ${side}" viewBox="0 0 46 440" preserveAspectRatio="xMidYMin meet"><defs><radialGradient id="xt${side}" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".15" stop-color="${side==='l'?'#ff5a5a':'#ffe27a'}"/><stop offset=".6" stop-color="${side==='l'?'#b3121f':'#c9932a'}"/><stop offset="1" stop-color="${side==='l'?'#4a0008':'#5a3a00'}"/></radialGradient></defs>${t}</svg>`};
+  let bok='';for(let i=0;i<16;i++){const c=LC[i%3][0];bok+=`<span class="bokeh" style="left:${f1(rn(-5,95))}%;top:${f1(rn(0,70))}%;width:${f1(rn(14,46))}px;height:${f1(rn(14,46))}px;background:radial-gradient(circle,${c} 0,${c}99 55%,transparent 72%)"></span>`}
+  let fl='';for(let i=0;i<18;i++)fl+=`<span class="flake" style="left:${f1(rn(0,100))}%;font-size:${f1(rn(7,14))}px;--dx:${f1(rn(-40,40))}px;animation-duration:${f1(rn(10,20))}s;animation-delay:-${f1(rn(0,20))}s">❄</span>`;
+  el.innerHTML=bok+`<svg class="tree" viewBox="0 -30 ${W} ${H+30}" preserveAspectRatio="xMidYMax meet">${g}</svg>`+tin('l')+tin('r')+fl}
+
 const BASES=[['Lavender',''],['Blush','#e88aa8'],['Sky','#6aa6e8'],['Mint','#5fbf9a'],['Peach','#f0a070'],['Sunset','#e86a5a'],['Gold','#d4a53a'],['Midnight','#4a5a9a']];
 const ACCS=[['Pink',''],['Red','#d93a4a'],['Coral','#ff7a59'],['Gold','#c9932a'],['Teal','#1f9e8f'],['Purple','#7b4fc9']];
 let theme={};try{theme=JSON.parse(localStorage.getItem('olw-theme')||'{}')||{}}catch(e){theme={}}
@@ -1875,6 +1963,8 @@ function applyTheme(){
     st.setProperty('--lav',L(`hsl(${h} ${s}% 82%)`,`hsl(${h} 30% 34%)`));st.setProperty('--deep',L(`hsl(${h} ${Math.min(65,s)}% 36%)`,`hsl(${h} 75% 82%)`));
     st.setProperty('--line',L(`hsl(${h} ${s}% 88%)`,`hsl(${h} 22% 26%)`))}
   if(okHex(t.acc)){const[h,s,l]=hexHsl(t.acc);st.setProperty('--acc',`light-dark(${t.acc},hsl(${h} ${s}% ${Math.min(80,l+15)}%))`)}
+  const xm=t.fest==='xmas';document.body.classList.toggle('xmas',xm);$('xmasScene').hidden=!xm;
+  if(xm){buildXmas();const X={'--bg':'#f6e8d6','--card':'#fffaf2','--ink':'#2b1a12','--soft':'#7a5a48','--lav':'#f6dcc8','--deep':'#b3202c','--line':'#f0e0d0','--acc':'#c9932a'};for(const k in X)st.setProperty(k,X[k])}
   const w=$('wall');if(t.wall){w.style.backgroundImage=`url("${blob(t.wall)}")`;w.hidden=false;document.body.classList.add('walled')}else{w.hidden=true;w.style.backgroundImage='';document.body.classList.remove('walled')}
   document.documentElement.style.setProperty('--dim',String(1-(t.show??45)/100));
   try{localStorage.setItem('olw-theme',JSON.stringify(t))}catch(e){}
@@ -1888,6 +1978,7 @@ function renderThemeSheet(){
   $('wPick').innerHTML=photos.slice(0,40).map(p=>`<button data-wall="${esc(p.assetId)}" aria-pressed="${t.wall===p.assetId}"><img loading="lazy" src="${blob(p.assetId)}" alt=""></button>`).join('');
   $('wHint').textContent=photos.length?'Or pick one of your timeline photos:':'Your timeline photos will also show here to pick from.';
   $('wDim').value=t.show??45;$('dimBox').hidden=!t.wall;
+  $('thXmas').setAttribute('aria-pressed',t.fest==='xmas');$('thXmas').className=t.fest==='xmas'?'btn':'ghost';
 }
 let thT=0;
 function setTheme(patch,now){theme={...theme,...patch};applyTheme();clearTimeout(thT);
@@ -1900,7 +1991,8 @@ for(const id of['swBase','swAcc']){
 $('wPick').addEventListener('click',e=>{const b=e.target.closest('[data-wall]');if(b)setTheme({wall:b.dataset.wall},true)});
 $('wNone').onclick=()=>setTheme({wall:''},true);
 $('wDim').addEventListener('input',e=>setTheme({show:+e.target.value}));
-$('thReset').onclick=()=>setTheme({base:'',acc:'',wall:''},true);
+$('thReset').onclick=()=>setTheme({base:'',acc:'',wall:'',fest:''},true);
+$('thXmas').onclick=()=>setTheme({fest:'xmas'},true);$('thXmasOff').onclick=()=>setTheme({fest:''},true);
 $('wUpload').onclick=()=>{if(!need(true))return;$('wFile').value='';$('wFile').click()};
 $('wFile').onchange=async()=>{const f=$('wFile').files[0];if(!f)return;$('thStatus').textContent='Uploading your wallpaper…';
   try{const id=await upload(f);setTheme({wall:id},true);$('thStatus').textContent=''}catch(e){$('thStatus').textContent='Couldn’t upload that picture.'}};
@@ -2969,7 +3061,7 @@ setInterval(()=>{renderMoods();renderPings()},60000);
     sub('daily',l=>{daily=l.filter(x=>x.ans&&x.date&&x.by);renderDaily();renderBadges()});
     sub('envelopes',l=>{envs=l.filter(x=>x.text&&x.open);renderEnvelopes();renderBadges()});
     sub('firsts',l=>{firsts=l.filter(x=>x.title);renderFirsts();renderBadges()});
-    db.doc('config/theme').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.exists)return;const d=s.exists?s.data():{};theme={base:okHex(d.base)?d.base:'',acc:okHex(d.acc)?d.acc:'',wall:typeof d.wall==='string'?d.wall:'',show:Number.isFinite(+d.show)?+d.show:45};applyTheme()},()=>{});
+    db.doc('config/theme').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.exists)return;const d=s.exists?s.data():{};theme={base:okHex(d.base)?d.base:'',acc:okHex(d.acc)?d.acc:'',wall:typeof d.wall==='string'?d.wall:'',fest:d.fest==='xmas'?'xmas':'',show:Number.isFinite(+d.show)?+d.show:45};applyTheme()},()=>{});
     sub('cycleShare',l=>{partnerShare=l.find(x=>me&&x.id===partner()&&x.id!==me)||null;renderCycle()});
     claude.use('user').then(async u=>{if(!u)return;try{uid=await u.id()}catch(e){uid=null}if(!uid){renderCycle();return}
       db.collection('data/users/'+uid).onSnapshot(s=>{const l=s.docs.map(d=>({...d.data(),id:d.id}));cyc=l.filter(x=>x.type==='period'&&/^\d{4}-\d\d-\d\d$/.test(x.start||''));const c=l.find(x=>x.id==='cfg');cycShareOn=!!(c&&c.share);

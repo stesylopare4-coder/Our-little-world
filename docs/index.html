@@ -1121,8 +1121,8 @@ window.olwUpd=(state,info)=>{if(state==='progress')updBox(`<span style="flex:1">
   else if(state==='installing')updBox('<span style="flex:1">Almost there…</span>');
   else if(state==='confirm')updBox('<span style="flex:1">Tap <b>Update</b> or <b>Install</b> on the next screen. You’ll stay logged in 💜</span>');
   else if(state==='done'){if(updEl){updEl.remove();updEl=null}}
-  else if(state==='cancelled')updBox(`<span style="flex:1">Update cancelled.</span>${updBtn('later','Later')}${updBtn('go','Try again',1)}`);
-  else updBox(`<span style="flex:1">The update didn’t finish. Check your internet and try again.</span>${updBtn('later','Later')}${updBtn('go','Try again',1)}`)};
+  else if(state==='cancelled')updBox(`<span style="flex:1">Update cancelled. When Android asks, tap <b>Update</b> (or <b>Install anyway</b>).</span><a href="${DL_PAGE}" style="flex:none;color:var(--bg);font-weight:800;text-decoration:underline;padding:0 6px">Download instead</a>${updBtn('go','Try again',1)}`);
+  else updBox(`<span style="flex:1">The update didn’t finish. Check your internet and try again.</span><a href="${DL_PAGE}" style="flex:none;color:var(--bg);font-weight:800;text-decoration:underline;padding:0 6px">Download instead</a>${updBtn('go','Try again',1)}`)};
 
 document.addEventListener('visibilitychange',()=>{if(NA)try{NA.foreground(document.visibilityState==='visible')}catch(e){}});
 

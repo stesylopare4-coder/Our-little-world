@@ -826,6 +826,31 @@ body.xmas .hero *{--ink:#fff8ee;--soft:#ffe3cf}
 body.xmas .card{box-shadow:0 10px 28px -14px #000c}
 body.xmas .card h3{color:#b3202c}
 body.xmas .view>h2,body.xmas .view>h1,body.xmas .view>p,body.xmas .view>.muted,body.xmas .view>.head *,body.xmas .view>header:not(.hero) *{color:#fff8ee}
+/* ---- Nigel's birthday theme (8 Sep) ---- */
+#bdayScene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,#2a8a57 0,#17603b 40%,#0b3a24 78%,#051f13 100%)}
+#bdayScene::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgb(0 0 0 / .4) 100%)}
+#bdayScene[hidden]{display:none}#bdayScene svg{position:absolute;display:block}
+#bdayScene .bunt{top:0;left:0;width:100%;height:auto}
+#bdayScene .cake{left:50%;bottom:-1vh;height:46vh;max-height:430px;transform:translateX(-50%);filter:drop-shadow(0 12px 30px #0009)}
+#bdayScene .fl{transform-box:fill-box;transform-origin:50% 100%;animation:bfl .35s ease-in-out infinite alternate}
+@keyframes bfl{from{transform:scale(.92,1) rotate(-3deg)}to{transform:scale(1.06,1.12) rotate(3deg)}}
+#bdayScene .glow{animation:bgl 1.2s ease-in-out infinite alternate}@keyframes bgl{from{opacity:.55}to{opacity:1}}
+#bdayScene .bal{position:absolute;bottom:-160px;animation:brise linear infinite}
+#bdayScene .bal svg{position:static;width:100%;height:auto;animation:bsway 3.4s ease-in-out infinite alternate}
+@keyframes brise{to{transform:translateY(-125vh)}}@keyframes bsway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#bdayScene .conf{position:absolute;top:-20px;width:7px;height:12px;border-radius:2px;animation:bconf linear infinite}
+@keyframes bconf{to{transform:translate(var(--dx,30px),110vh) rotate(var(--rot,600deg))}}
+#bdayScene .bokeh{position:absolute;border-radius:50%;filter:blur(5px);opacity:.3}
+body.bday{background:transparent}
+body.bday .hero{background:rgb(4 30 18 / .5);color:#f4fff8}
+body.bdayK .hero{background:rgb(0 0 0 / .5);color:#fbf4e2}
+body.bdayK .hero *{--ink:#fbf4e2;--soft:#e8d7a8}
+body.bday.bdayK .card h3{color:#9a7622}
+body.bdayK .view>h2,body.bdayK .view>.head *{color:#f3e3b3}
+body.bday .hero *{--ink:#f4fff8;--soft:#d6f5e2}
+body.bday .card{box-shadow:0 10px 28px -14px #000c}body.bday .card h3{color:#1f7a4d}
+body.bday .view>h2,body.bday .view>h1,body.bday .view>p,body.bday .view>.muted,body.bday .view>.head *{color:#f4fff8}
+@media (prefers-reduced-motion:reduce){#bdayScene .fl,#bdayScene .bal,#bdayScene .bal svg,#bdayScene .conf,#bdayScene .glow{animation:none}}
 @media (prefers-reduced-motion:reduce){#xmasScene .lt,#xmasScene .star,#xmasScene .tin,#xmasScene .flake{animation:none}}
 body.walled{background:transparent}
 body.walled .hero{background:color-mix(in srgb,var(--lav) 72%,transparent);backdrop-filter:blur(6px)}
@@ -842,6 +867,7 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 </style>
 <div id="wall" hidden></div>
 <div id="xmasScene" hidden aria-hidden="true"></div>
+<div id="bdayScene" hidden aria-hidden="true"></div>
 <div class="sheet" id="themeSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="thH">
   <h3 id="thH">Our theme</h3>
   <p class="muted" style="margin:0">Changes show on both your phones.</p>
@@ -954,6 +980,9 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 #olwFest{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center;padding:24px;opacity:0;transition:opacity .6s}
 #olwFest.on{opacity:1}#olwFest.bye{opacity:0}
 #olwFest.xmas{background:radial-gradient(circle at 50% 30%,#1f7a4d 0,#0d4a2e 55%,#06281a 100%)}
+#olwFest.bdN{background:radial-gradient(circle at 50% 30%,#2a8a57 0,#145c37 55%,#06281a 100%)}
+#olwFest.bdS{background:radial-gradient(circle at 50% 30%,#2b2a2e 0,#121214 55%,#000 100%)}
+#olwFest.bdS h2,#olwFest.bdS .fbig{color:#f3e3b3}
 #olwFest.ny{background:radial-gradient(circle at 50% 30%,#4b2a8a 0,#23124f 55%,#0b0623 100%)}
 #olwFest .fcard{position:relative;z-index:3;max-width:420px;animation:fpop 1s cubic-bezier(.2,1.4,.4,1) .3s both}
 #olwFest .fem{font-size:72px;line-height:1;animation:fbob 2.4s ease-in-out infinite}
@@ -987,16 +1016,20 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 window.olwFestive=function(me,partner,force,forceBrief){if(document.getElementById('olwFest'))return;
   const now=new Date(),m=now.getMonth()+1,d=now.getDate(),y=now.getFullYear();
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
+  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':m===9&&d===8?'bdN':m===11&&d===18?'bdS':'');if(!kind)return;
   const key=`olw-fest-${kind}-${y}`;let brief=!!forceBrief;if(!force){try{brief=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch(e){}}
   let envs=[];try{envs=(window.olwEnvReady&&window.olwEnvReady())||[]}catch(e){}
   const envLine=envs.length?`<p class="fenv">💌 ${esc(envs[0].from)} left you a secret envelope. It’s ready to open!</p>`:'';
   const el=document.createElement('div');el.id='olwFest';el.className=kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','fH');
-  const card=kind==='xmas'
+  const bdWho=kind==='bdN'?'Nigel':kind==='bdS'?'Stesyl':'';
+  const card=bdWho?(bdWho===me
+      ?`<div class="fem" aria-hidden="true">🎂</div><h2 id="fH">Happy Birthday, ${esc(me)}!</h2><p>Today is all about you. Wishing you a year full of love, laughter and big wins ${kind==='bdN'?'💚':'🖤'}</p><p>Love, ${esc(partner)} &amp; your little world</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s celebrate 🎉</button>`
+      :`<div class="fem" aria-hidden="true">🎂</div><h2 id="fH">It’s ${esc(bdWho)}’s birthday!</h2><p>Make today extra special for ${esc(bdWho)} ${kind==='bdN'?'💚':'🖤'}</p><p>Send a heart, a note or a sweet message 🎁</p><button type="button">Open our little world 🎉</button>`)
+    :kind==='xmas'
     ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Open our little world 🎁</button>`
     :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s start ${y} together ✨</button>`;
   el.innerHTML=`<div class="fcard">${card}</div>`;if(brief)el.classList.add('brief');if(envs.length)el.classList.add('hasEnv');
-  const C=kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
+  const C=kind==='bdN'?['#2fae68','#1f7a4d','#e9c46a','#f6f1e4','#5fd08e']:kind==='bdS'?['#111111','#d4af37','#f3e3b3','#2a2a2d','#e8cf7a']:kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],add=h=>el.insertAdjacentHTML('beforeend',h);
   for(let i=0;i<14;i++){const c=pick(C);add(`<span class="fl bal" style="left:${rnd(-2,92)}%;background:${c};border-bottom-color:${c};color:${c};animation-duration:${rnd(7,12)}s;animation-delay:${rnd(0,5)}s;transform:scale(${rnd(.7,1.15)})"><i></i></span>`)}
   for(let i=0;i<46;i++){const c=pick(C),curl=Math.random()<.35;add(`<span class="fl rib${curl?' curl':''}" style="left:${rnd(0,100)}%;background:${c};border-color:${c};--dx:${rnd(-80,80)}px;--rot:${rnd(360,1080)}deg;animation-duration:${rnd(4,8)}s;animation-delay:${rnd(0,6)}s"></span>`)}
@@ -1119,7 +1152,7 @@ function begin(u){
     if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
-  setTimeout(()=>{try{const q=new URLSearchParams(location.search),f=q.get('festive');window.olwFestive&&window.olwFestive(me,partner,f==='xmas'||f==='ny'?f:'',q.get('brief')==='1')}catch(e){}},1800);
+  setTimeout(()=>{try{const q=new URLSearchParams(location.search),f=q.get('festive');window.olwFestive&&window.olwFestive(me,partner,['xmas','ny','bdN','bdS'].includes(f)?f:'',q.get('brief')==='1')}catch(e){}},1800);
   {let away=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')away=Date.now();else if(away&&Date.now()-away>3*60e3){away=0;try{window.olwFestive&&window.olwFestive(me,partner,'')}catch(e){}}})}
   if(NA&&NA.setAuth){setTimeout(checkUpdate,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }
@@ -1885,6 +1918,57 @@ $('tttBox').addEventListener('click',async e=>{
 });
 
 /* ================= THEME ================= */
+/* Nigel's birthday (8 September): a green birthday theme for the whole day, on both phones */
+function isBday(){try{const q=new URLSearchParams(location.search).get('theme');if(q==='bday')return 'Nigel';if(q==='bday2')return 'Stesyl'}catch(e){}const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return m===9&&dd===8?'Nigel':m===11&&dd===18?'Stesyl':''}
+let bdayWas=isBday();setInterval(()=>{const b=isBday();if(b!==bdayWas){bdayWas=b;applyTheme()}},60000);
+let bdayBuilt='';
+const BDAY={Nigel:{bg:'radial-gradient(ellipse at 50% 60%,#2a8a57 0,#17603b 40%,#0b3a24 78%,#051f13 100%)',flags:[['#1f7a4d','#fff'],['#e9c46a','#10301f'],['#f6f1e4','#1f7a4d'],['#2fae68','#fff']],string:'#e6d3a3',
+   body:['#145c37','#2fa063','#3cb874','#145c37'],body2:['#d9cfb6','#fffaf0','#fffaf0','#cfc4a8'],top1:'#3cb874',top2:'#fffdf6',drip1:'#f6f1e4',drip2:'#2fa063',pearl:'#e9c46a',sprinkle:['#e9c46a','#fff','#ff6b6b','#9be7b8'],
+   candles:['#e9c46a','#fff','#2fae68','#fff','#e9c46a'],stripe:c=>c==='#fff'?'#2fae68':'#fff',balloons:[['#2fae68','#0f5a33'],['#1f7a4d','#0a3a22'],['#e9c46a','#9c7414'],['#f6f1e4','#b8ad92'],['#5fd08e','#1f7a4d']],
+   conf:['#e9c46a','#2fae68','#f6f1e4','#5fd08e','#ffd25a'],bokeh:['#ffd25a','#9be7b8','#ffffff'],font:'Georgia,serif'},
+ Stesyl:{bg:'radial-gradient(ellipse at 50% 60%,#2b2a2e 0,#161518 42%,#09090a 80%,#020202 100%)',flags:[['#0d0d0d','#d4af37'],['#d4af37','#0d0d0d'],['#1b1b1d','#f3e3b3'],['#e9d7a5','#0d0d0d']],string:'#d4af37',
+   body:['#050505','#232326','#2e2e32','#050505'],body2:['#bfae86','#f6ecd4','#fbf4e2','#b29f74'],top1:'#2e2e32',top2:'#fbf4e2',drip1:'#d4af37',drip2:'#d4af37',pearl:'#e8cf7a',sprinkle:['#d4af37','#f3e3b3','#ffffff','#bfa25a'],
+   candles:['#d4af37','#0d0d0d','#f6ecd4','#0d0d0d','#d4af37'],stripe:c=>c==='#0d0d0d'?'#d4af37':'#0d0d0d',balloons:[['#3a3a3e','#000'],['#e8cf7a','#8a6a14'],['#2a2a2d','#000'],['#f6ecd4','#a8946a'],['#d4af37','#6e520c']],
+   conf:['#d4af37','#f3e3b3','#e8e8e8','#bfa25a','#fff3c4'],bokeh:['#d4af37','#f3e3b3','#ffffff'],font:'"DM Serif Display",Georgia,serif'}};
+function buildBday(who){if(bdayBuilt===who)return;bdayBuilt=who;const P=BDAY[who]||BDAY.Nigel,el=$('bdayScene');el.style.background=P.bg;let rs=13;const R=()=>{rs=(rs*16807)%2147483647;return(rs-1)/2147483646},rn=(a,b)=>a+R()*(b-a),f1=v=>v.toFixed(1);
+  /* bunting: HAPPY BIRTHDAY and NIGEL */
+  const flagCols=P.flags;
+  const swag=(txt,y0,sag,size,W=400)=>{const n=txt.length,pad=14,step=(W-2*pad)/n;let o=`<path d="M0,${y0} Q${W/2},${y0+sag*2} ${W},${y0}" stroke="${P.string}" stroke-width="1.4" fill="none"/>`;
+    [...txt].forEach((ch,i)=>{const x=pad+step*(i+.5),t=x/W,y=(1-t)*(1-t)*y0+2*(1-t)*t*(y0+sag*2)+t*t*y0,ang=(t-.5)*sag*.9,[bg,fg]=flagCols[i%4];
+      if(ch===' ')return;o+=`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(ang)})"><path d="M${-step*.44},0 L${step*.44},0 L0,${f1(size*1.55)} Z" fill="${bg}"/><path d="M${-step*.44},0 L${step*.44},0 L0,${f1(size*1.55)} Z" fill="url(#bsh)"/> <text x="0" y="${f1(size*.78)}" font-family='${P.font}' font-weight="700" font-size="${size}" text-anchor="middle" fill="${fg}">${ch}</text></g>`});return o};
+  const bunt=`<svg class="bunt" viewBox="0 0 400 140" preserveAspectRatio="xMidYMin meet"><defs><linearGradient id="bsh" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>${swag('HAPPY BIRTHDAY',6,12,15)}${swag(who.toUpperCase(),58,10,20,400)}</svg>`;
+  /* cake */
+  let c=`<defs><linearGradient id="bk1" x1="0" x2="1"><stop offset="0" stop-color="${P.body[0]}"/><stop offset=".45" stop-color="${P.body[1]}"/><stop offset=".7" stop-color="${P.body[2]}"/><stop offset="1" stop-color="${P.body[3]}"/></linearGradient>
+    <linearGradient id="bk2" x1="0" x2="1"><stop offset="0" stop-color="${P.body2[0]}"/><stop offset=".5" stop-color="${P.body2[1]}"/><stop offset=".7" stop-color="${P.body2[2]}"/><stop offset="1" stop-color="${P.body2[3]}"/></linearGradient>
+    <linearGradient id="bpl" x1="0" x2="1"><stop offset="0" stop-color="#9aa3a0"/><stop offset=".5" stop-color="#f4f7f6"/><stop offset="1" stop-color="#8d9693"/></linearGradient>
+    <radialGradient id="bfg"><stop offset="0" stop-color="#fff8d0"/><stop offset=".4" stop-color="#ffd25a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9f1a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#fff6c8"/></linearGradient></defs>`;
+  c+=`<ellipse cx="200" cy="402" rx="170" ry="18" fill="#000" opacity=".35"/><ellipse cx="200" cy="392" rx="165" ry="20" fill="url(#bpl)"/><rect x="190" y="392" width="20" height="14" fill="#8d9693"/>`;
+  const tier=(y,w,h,top,drip)=>{let o=`<rect x="${200-w/2}" y="${y}" width="${w}" height="${h}" fill="url(#${top?'bk2':'bk1'})"/><ellipse cx="200" cy="${y+h}" rx="${w/2}" ry="${w*.07}" fill="url(#${top?'bk2':'bk1'})"/>`;
+    o+=`<ellipse cx="200" cy="${y}" rx="${w/2}" ry="${w*.07}" fill="${top?P.top2:P.top1}"/>`;
+    /* drips */
+    let d=`M${200-w/2},${y}`;const n=Math.round(w/14);for(let i=0;i<=n;i++){const x=200-w/2+w*i/n,len=rn(6,h*.55);d+=` L${f1(x)},${f1(y+3)} Q${f1(x+3)},${f1(y+len)} ${f1(x+w/n*.5)},${f1(y+len*.9)} Q${f1(x+w/n*.7)},${f1(y+3)} ${f1(x+w/n)},${f1(y+3)}`}
+    o+=`<path d="${d} L${200+w/2},${y} Z" fill="${drip}" opacity=".95"/><ellipse cx="200" cy="${y}" rx="${w/2}" ry="${w*.07}" fill="${drip}"/>`;
+    for(let i=0;i<Math.round(w/5);i++){const x=rn(200-w/2+6,200+w/2-6),yy=rn(y+h*.45,y+h-4);o+=`<rect x="${f1(x)}" y="${f1(yy)}" width="4" height="1.6" rx=".8" fill="${P.sprinkle[i%4]}" transform="rotate(${f1(rn(0,180))} ${f1(x)} ${f1(yy)})"/>`}
+    o+=`<rect x="${200-w/2}" y="${y}" width="${w}" height="${h}" fill="url(#bsh2)" opacity=".0"/>`;return o};
+  c+=tier(300,290,82,false,P.drip1)+tier(228,220,74,true,P.drip2)+tier(168,150,62,false,P.drip1);
+  /* pearls */
+  for(const [y,w] of [[382,290],[302,220],[230,150]])for(let i=0;i<w/9;i++){const x=200-w/2+6+i*9;c+=`<circle cx="${x}" cy="${y+Math.sin((x-200)/w*Math.PI)*0}" r="3" fill="${P.pearl}"/><circle cx="${x-1}" cy="${y-1}" r="1" fill="#fff" opacity=".8"/>`}
+  /* candles */
+  const cxs=[146,173,200,227,254];cxs.forEach((x,i)=>{const top=112-(i%2?0:6),col=P.candles[i];
+    c+=`<rect x="${x-5}" y="${top}" width="10" height="${168-top+4}" rx="2" fill="${col}"/>`;
+    for(let k=0;k<4;k++)c+=`<path d="M${x-5},${top+8+k*14} l10,-6 v4 l-10,6 Z" fill="${P.stripe(col)}" opacity=".75"/>`;
+    c+=`<line x1="${x}" y1="${top}" x2="${x}" y2="${top-6}" stroke="#333" stroke-width="1.4"/><circle class="glow" cx="${x}" cy="${top-18}" r="22" fill="url(#bfg)" style="animation-delay:-${f1(R())}s"/>
+      <path class="fl" style="animation-delay:-${f1(R()*.4)}s" d="M${x},${top-4} C${x-7},${top-10} ${x-4},${top-22} ${x},${top-32} C${x+4},${top-22} ${x+7},${top-10} ${x},${top-4} Z" fill="url(#bfl)"/>`});
+  const cake=`<svg class="cake" viewBox="0 60 400 360" preserveAspectRatio="xMidYMax meet">${c}</svg>`;
+  /* balloons */
+  const BC=P.balloons;
+  let bal='';for(let i=0;i<9;i++){const [a,b]=BC[i%BC.length],w=rn(54,82),id='bb'+i;
+    bal+=`<div class="bal" style="left:${f1(rn(-4,88))}%;width:${f1(w)}px;animation-duration:${f1(rn(14,24))}s;animation-delay:-${f1(rn(0,24))}s"><svg viewBox="0 0 60 130"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
+      <path d="M30,70 q-3,15 2,28 t-2,30" stroke="#e6e6e6" stroke-width="1" fill="none" opacity=".8"/><path d="M30,2 C48,2 58,18 58,34 C58,54 42,68 30,70 C18,68 2,54 2,34 C2,18 12,2 30,2 Z" fill="url(#${id})"/><path d="M26,70 L34,70 L30,76 Z" fill="${b}"/><ellipse cx="20" cy="20" rx="6" ry="10" fill="#fff" opacity=".35" transform="rotate(-25 20 20)"/></svg></div>`}
+  let conf='';for(let i=0;i<34;i++)conf+=`<span class="conf" style="left:${f1(rn(0,100))}%;background:${P.conf[i%5]};--dx:${f1(rn(-60,60))}px;--rot:${f1(rn(360,1080))}deg;animation-duration:${f1(rn(6,12))}s;animation-delay:-${f1(rn(0,12))}s"></span>`;
+  let bok='';for(let i=0;i<14;i++){const cl=P.bokeh[i%3];bok+=`<span class="bokeh" style="left:${f1(rn(-5,95))}%;top:${f1(rn(10,70))}%;width:${f1(rn(14,44))}px;height:${f1(rn(14,44))}px;background:radial-gradient(circle,${cl} 0,${cl}99 55%,transparent 72%)"></span>`}
+  el.innerHTML=bok+bal+cake+bunt+conf}
 let xmasBuilt=false;
 function buildXmas(){if(xmasBuilt)return;xmasBuilt=true;const el=$('xmasScene');let rs=7;const R=()=>{rs=(rs*16807)%2147483647;return(rs-1)/2147483646},rn=(a,b)=>a+R()*(b-a),f1=v=>v.toFixed(1);
   const W=400,H=560,cx=W/2,tiers=[[60,150,70],[110,250,120],[170,360,170],[240,470,215]];
@@ -1963,7 +2047,10 @@ function applyTheme(){
     st.setProperty('--lav',L(`hsl(${h} ${s}% 82%)`,`hsl(${h} 30% 34%)`));st.setProperty('--deep',L(`hsl(${h} ${Math.min(65,s)}% 36%)`,`hsl(${h} 75% 82%)`));
     st.setProperty('--line',L(`hsl(${h} ${s}% 88%)`,`hsl(${h} 22% 26%)`))}
   if(okHex(t.acc)){const[h,s,l]=hexHsl(t.acc);st.setProperty('--acc',`light-dark(${t.acc},hsl(${h} ${s}% ${Math.min(80,l+15)}%))`)}
-  const xm=t.fest==='xmas';document.body.classList.toggle('xmas',xm);$('xmasScene').hidden=!xm;
+  const bd=isBday();document.body.classList.toggle('bday',bd);$('bdayScene').hidden=!bd;
+  document.body.classList.toggle('bdayK',bd==='Stesyl');
+  if(bd){buildBday(bd);const B=bd==='Stesyl'?{'--bg':'#f3eee4','--card':'#fffdf8','--ink':'#141414','--soft':'#5f5a50','--lav':'#e8dcc0','--deep':'#111111','--line':'#ece3cf','--acc':'#b8902e'}:{'--bg':'#e6f4ec','--card':'#fbfffc','--ink':'#10301f','--soft':'#4b6b5a','--lav':'#cfe9da','--deep':'#1f7a4d','--line':'#d5eadc','--acc':'#c9932a'};for(const k in B)st.setProperty(k,B[k])}
+  const xm=t.fest==='xmas'&&!bd;document.body.classList.toggle('xmas',xm);$('xmasScene').hidden=!xm;
   if(xm){buildXmas();const X={'--bg':'#f6e8d6','--card':'#fffaf2','--ink':'#2b1a12','--soft':'#7a5a48','--lav':'#f6dcc8','--deep':'#b3202c','--line':'#f0e0d0','--acc':'#c9932a'};for(const k in X)st.setProperty(k,X[k])}
   const w=$('wall');if(t.wall){w.style.backgroundImage=`url("${blob(t.wall)}")`;w.hidden=false;document.body.classList.add('walled')}else{w.hidden=true;w.style.backgroundImage='';document.body.classList.remove('walled')}
   document.documentElement.style.setProperty('--dim',String(1-(t.show??45)/100));

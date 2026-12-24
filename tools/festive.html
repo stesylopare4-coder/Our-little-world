@@ -2,6 +2,9 @@
 #olwFest{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center;padding:24px;opacity:0;transition:opacity .6s}
 #olwFest.on{opacity:1}#olwFest.bye{opacity:0}
 #olwFest.xmas{background:radial-gradient(circle at 50% 30%,#1f7a4d 0,#0d4a2e 55%,#06281a 100%)}
+#olwFest.bdN{background:radial-gradient(circle at 50% 30%,#2a8a57 0,#145c37 55%,#06281a 100%)}
+#olwFest.bdS{background:radial-gradient(circle at 50% 30%,#2b2a2e 0,#121214 55%,#000 100%)}
+#olwFest.bdS h2,#olwFest.bdS .fbig{color:#f3e3b3}
 #olwFest.ny{background:radial-gradient(circle at 50% 30%,#4b2a8a 0,#23124f 55%,#0b0623 100%)}
 #olwFest .fcard{position:relative;z-index:3;max-width:420px;animation:fpop 1s cubic-bezier(.2,1.4,.4,1) .3s both}
 #olwFest .fem{font-size:72px;line-height:1;animation:fbob 2.4s ease-in-out infinite}
@@ -35,16 +38,20 @@
 window.olwFestive=function(me,partner,force,forceBrief){if(document.getElementById('olwFest'))return;
   const now=new Date(),m=now.getMonth()+1,d=now.getDate(),y=now.getFullYear();
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
+  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':m===9&&d===8?'bdN':m===11&&d===18?'bdS':'');if(!kind)return;
   const key=`olw-fest-${kind}-${y}`;let brief=!!forceBrief;if(!force){try{brief=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch(e){}}
   let envs=[];try{envs=(window.olwEnvReady&&window.olwEnvReady())||[]}catch(e){}
   const envLine=envs.length?`<p class="fenv">💌 ${esc(envs[0].from)} left you a secret envelope. It’s ready to open!</p>`:'';
   const el=document.createElement('div');el.id='olwFest';el.className=kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','fH');
-  const card=kind==='xmas'
+  const bdWho=kind==='bdN'?'Nigel':kind==='bdS'?'Stesyl':'';
+  const card=bdWho?(bdWho===me
+      ?`<div class="fem" aria-hidden="true">🎂</div><h2 id="fH">Happy Birthday, ${esc(me)}!</h2><p>Today is all about you. Wishing you a year full of love, laughter and big wins ${kind==='bdN'?'💚':'🖤'}</p><p>Love, ${esc(partner)} &amp; your little world</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s celebrate 🎉</button>`
+      :`<div class="fem" aria-hidden="true">🎂</div><h2 id="fH">It’s ${esc(bdWho)}’s birthday!</h2><p>Make today extra special for ${esc(bdWho)} ${kind==='bdN'?'💚':'🖤'}</p><p>Send a heart, a note or a sweet message 🎁</p><button type="button">Open our little world 🎉</button>`)
+    :kind==='xmas'
     ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Open our little world 🎁</button>`
     :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s start ${y} together ✨</button>`;
   el.innerHTML=`<div class="fcard">${card}</div>`;if(brief)el.classList.add('brief');if(envs.length)el.classList.add('hasEnv');
-  const C=kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
+  const C=kind==='bdN'?['#2fae68','#1f7a4d','#e9c46a','#f6f1e4','#5fd08e']:kind==='bdS'?['#111111','#d4af37','#f3e3b3','#2a2a2d','#e8cf7a']:kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],add=h=>el.insertAdjacentHTML('beforeend',h);
   for(let i=0;i<14;i++){const c=pick(C);add(`<span class="fl bal" style="left:${rnd(-2,92)}%;background:${c};border-bottom-color:${c};color:${c};animation-duration:${rnd(7,12)}s;animation-delay:${rnd(0,5)}s;transform:scale(${rnd(.7,1.15)})"><i></i></span>`)}
   for(let i=0;i<46;i++){const c=pick(C),curl=Math.random()<.35;add(`<span class="fl rib${curl?' curl':''}" style="left:${rnd(0,100)}%;background:${c};border-color:${c};--dx:${rnd(-80,80)}px;--rot:${rnd(360,1080)}deg;animation-duration:${rnd(4,8)}s;animation-delay:${rnd(0,6)}s"></span>`)}

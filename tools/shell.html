@@ -105,7 +105,8 @@ function begin(u){
     if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
-  setTimeout(()=>{try{const f=new URLSearchParams(location.search).get('festive');window.olwFestive&&window.olwFestive(me,partner,f==='xmas'||f==='ny'?f:'')}catch(e){}},700);
+  setTimeout(()=>{try{const q=new URLSearchParams(location.search),f=q.get('festive');window.olwFestive&&window.olwFestive(me,partner,f==='xmas'||f==='ny'?f:'',q.get('brief')==='1')}catch(e){}},1800);
+  {let away=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')away=Date.now();else if(away&&Date.now()-away>3*60e3){away=0;try{window.olwFestive&&window.olwFestive(me,partner,'')}catch(e){}}})}
   if(NA&&NA.setAuth){setTimeout(checkUpdate,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }
 /* ---------- one-tap app updates ---------- */

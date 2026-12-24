@@ -58,6 +58,7 @@ label{display:block;font-weight:800;margin:12px 0 6px}
 .otd span{display:block;padding:8px 12px;font-size:15px}
 </style>
 <section class="view" id="v-home">
+  <button type="button" class="envAlert" id="envAlert" hidden></button>
   <header class="hero">
     <svg class="sprig" viewBox="0 0 120 200" aria-hidden="true">
       <path d="M60 200 C58 150 62 100 60 30" stroke="#6f8f5a" stroke-width="3" fill="none"/>
@@ -269,6 +270,10 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
   .env{display:flex;gap:12px;align-items:center;width:100%;background:var(--bg);color:var(--ink);border-radius:18px;padding:10px 14px;margin-top:8px;text-align:left;font-weight:400}
   .env svg{width:46px;flex:none}.env b{display:block}.env small{color:var(--soft);font-size:13px}
   .env.ok{background:var(--lav)}
+  .envAlert{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:12px auto 0;background:linear-gradient(135deg,#e2557f,#8a5cc9);color:#fff;border-radius:20px;padding:14px 16px;text-align:left;font-weight:400;box-shadow:0 10px 24px -10px #8a5cc9;animation:envWig 2.6s ease-in-out infinite}
+  .envAlert[hidden]{display:none}.envAlert .ei{font-size:38px;line-height:1}.envAlert b{display:block;font-size:17px}.envAlert small{opacity:.92;font-size:14px}
+  @keyframes envWig{0%,86%,100%{transform:none}90%{transform:rotate(-1.5deg)}94%{transform:rotate(1.5deg)}}
+  @media (prefers-reduced-motion:reduce){.envAlert{animation:none}}
   .aiout{white-space:pre-wrap;background:var(--bg);border-radius:18px;padding:16px;margin-top:12px;font-size:17px}
   .aiout:empty{display:none}
   .say{background:var(--bg);color:var(--deep);min-height:40px;font-size:15px;margin-top:10px}
@@ -946,20 +951,26 @@ input[type=range]{width:100%;accent-color:var(--deep);height:44px}
 @keyframes fpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes fbob{50%{transform:translateY(-10px) rotate(4deg)}}
 @keyframes fspark{0%{transform:scale(0);opacity:1;box-shadow:0 0 0 0 currentColor}70%{opacity:1}100%{transform:scale(1);opacity:0;box-shadow:0 -60px 0 -2px currentColor,0 60px 0 -2px currentColor,60px 0 0 -2px currentColor,-60px 0 0 -2px currentColor,42px 42px 0 -2px currentColor,-42px -42px 0 -2px currentColor,42px -42px 0 -2px currentColor,-42px 42px 0 -2px currentColor}}
+#olwFest .fenv{background:#ffffff26;border-radius:16px;padding:10px 14px;font-weight:700;margin-top:14px}
+#olwFest button.fsec{background:transparent;color:#fff;border:2px solid #fffa;box-shadow:none;margin-top:10px}
+#olwFest.brief .fcard p:not(.fenv),#olwFest.brief .fbig+p{display:none}
+#olwFest.brief button:not([data-fenv]){display:none}#olwFest.brief.hasEnv button{display:inline-block}
 @media (prefers-reduced-motion:reduce){#olwFest .fl{display:none}#olwFest .fcard,#olwFest .fem{animation:none}}
 </style>
 <script>
-/* Festive greeting: shows once per person on the day itself (Christmas, New Year's Day). */
-window.olwFestive=function(me,partner,force){
+/* Festive greeting on the day itself (Christmas, New Year's Day): the full greeting the first time, then a short one each time the app is opened that day. */
+window.olwFestive=function(me,partner,force,forceBrief){if(document.getElementById('olwFest'))return;
   const now=new Date(),m=now.getMonth()+1,d=now.getDate(),y=now.getFullYear();
-  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
-  const key=`olw-fest-${kind}-${y}`;if(!force){try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}}
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
+  const key=`olw-fest-${kind}-${y}`;let brief=!!forceBrief;if(!force){try{brief=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch(e){}}
+  let envs=[];try{envs=(window.olwEnvReady&&window.olwEnvReady())||[]}catch(e){}
+  const envLine=envs.length?`<p class="fenv">💌 ${esc(envs[0].from)} left you a secret envelope. It’s ready to open!</p>`:'';
   const el=document.createElement('div');el.id='olwFest';el.className=kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','fH');
   const card=kind==='xmas'
-    ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p><button type="button">Open our little world 🎁</button>`
-    :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p><button type="button">Let’s start ${y} together ✨</button>`;
-  el.innerHTML=`<div class="fcard">${card}</div>`;
+    ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Open our little world 🎁</button>`
+    :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s start ${y} together ✨</button>`;
+  el.innerHTML=`<div class="fcard">${card}</div>`;if(brief)el.classList.add('brief');if(envs.length)el.classList.add('hasEnv');
   const C=kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],add=h=>el.insertAdjacentHTML('beforeend',h);
   for(let i=0;i<14;i++){const c=pick(C);add(`<span class="fl bal" style="left:${rnd(-2,92)}%;background:${c};border-bottom-color:${c};color:${c};animation-duration:${rnd(7,12)}s;animation-delay:${rnd(0,5)}s;transform:scale(${rnd(.7,1.15)})"><i></i></span>`)}
@@ -968,8 +979,11 @@ window.olwFestive=function(me,partner,force){
   else for(let i=0;i<8;i++)add(`<span class="fl spark" style="left:${rnd(8,92)}%;top:${rnd(6,45)}%;color:${pick(C)};animation-delay:${rnd(0,3)}s;animation-duration:${rnd(1.4,2.2)}s"></span>`);
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
   try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
-  const close=()=>{el.classList.add('bye');setTimeout(()=>el.remove(),650)};
-  el.querySelector('button').onclick=close;el.querySelector('button').focus();
+  let closed=false;const close=()=>{if(closed)return;closed=true;el.classList.add('bye');setTimeout(()=>el.remove(),650)};
+  el.addEventListener('click',e=>{const eb=e.target.closest('[data-fenv]');if(eb){close();try{window.olwOpenEnv&&window.olwOpenEnv(eb.dataset.fenv)}catch(x){}return}
+    if(e.target.closest('button')||brief)close()});
+  el.querySelector('button').focus();
+  if(brief&&!envs.length)setTimeout(close,4500);
   el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 };
 </script>
@@ -1080,7 +1094,8 @@ function begin(u){
     if(!NA.setAuth)setTimeout(()=>{const b=document.createElement('a');b.href='https://github.com/stesylopare4-coder/Our-little-world/releases/latest/download/our-little-world.apk';b.textContent='📲 A new version of the app is ready — tap to update (for alerts when the app is closed)';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:50;background:var(--deep);color:var(--bg);padding:12px 16px;border-radius:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 10px 24px -8px #0006';document.body.appendChild(b);setTimeout(()=>b.remove(),12000)},2500)}
   startNear(me,partner);
   startImport(me);
-  setTimeout(()=>{try{const f=new URLSearchParams(location.search).get('festive');window.olwFestive&&window.olwFestive(me,partner,f==='xmas'||f==='ny'?f:'')}catch(e){}},700);
+  setTimeout(()=>{try{const q=new URLSearchParams(location.search),f=q.get('festive');window.olwFestive&&window.olwFestive(me,partner,f==='xmas'||f==='ny'?f:'',q.get('brief')==='1')}catch(e){}},1800);
+  {let away=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')away=Date.now();else if(away&&Date.now()-away>3*60e3){away=0;try{window.olwFestive&&window.olwFestive(me,partner,'')}catch(e){}}})}
   if(NA&&NA.setAuth){setTimeout(checkUpdate,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()})}
 }
 /* ---------- one-tap app updates ---------- */
@@ -1663,16 +1678,29 @@ addEventListener('keydown',e=>{if($('story').hidden)return;if(e.key==='ArrowRigh
 /* ================= ENVELOPES ================= */
 let envs=[];
 const ENV='<svg viewBox="0 0 48 34" aria-hidden="true"><rect x="1" y="1" width="46" height="32" rx="5" fill="var(--card)" stroke="var(--deep)" stroke-width="2"/><path d="M2 3 L24 20 L46 3" fill="none" stroke="var(--deep)" stroke-width="2"/><path d="M24 25 c-2 -3 -7 -1 -5 2 l5 5 l5 -5 c2 -3 -3 -5 -5 -2z" fill="var(--acc)"/></svg>';
+const envSeen=x=>{if(x.openedAt)return true;try{return !!localStorage.getItem('olw-envseen-'+x.id)}catch(e){return false}};
+const envReady=()=>{const t=ymd(todayD());return envs.filter(x=>me&&x.to===me&&x.open<=t&&!envSeen(x))};
+window.olwEnvReady=()=>envReady().map(x=>({id:x.id,from:x.from}));
+function openEnvelope(id){location.hash='#notes';setTimeout(()=>{const b=document.querySelector(`[data-env="${CSS.escape(id)}"]`);if(b){b.scrollIntoView({block:'center',behavior:'smooth'});b.click()}},350)}
+window.olwOpenEnv=openEnvelope;
+function renderEnvAlert(){const el=$('envAlert');if(!el)return;const r=envReady();el.hidden=!r.length;if(!r.length)return;
+  const from=[...new Set(r.map(x=>x.from))].join(' & ');
+  el.innerHTML=`<span class="ei" aria-hidden="true">💌</span><span><b>${r.length>1?`You have ${r.length} secret envelopes to open!`:'You have a secret envelope to open!'}</b><small>${esc(from)} sealed it just for you. Tap to open it</small></span>`;el.dataset.id=r[0].id}
+$('envAlert').addEventListener('click',()=>{const id=$('envAlert').dataset.id;if(id)openEnvelope(id)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')try{renderEnvelopes()}catch(e){}});
 function renderEnvelopes(){
-  const t=ymd(todayD());
+  const t=ymd(todayD());renderEnvAlert();
   const forMe=envs.filter(x=>me&&x.to===me).sort((a,b)=>a.open.localeCompare(b.open));
-  $('envIn').innerHTML=!me?'':forMe.length?forMe.map(x=>{const ok=x.open<=t;return `<button class="env${ok?' ok':''}" data-env="${esc(x.id)}">${ENV}<span><b>${ok?`From ${esc(x.from)}: ready to open!`:`Sealed by ${esc(x.from)}`}</b><small>${ok?'Tap to open':`Opens in ${tileTxt(daysTo(parseYmd(x.open)))} · ${esc(fmtShort(parseYmd(x.open)))}`}</small></span></button>`}).join(''):`<p class="muted" style="margin:6px 0 0">No envelopes for you yet.</p>`;
+  $('envIn').innerHTML=!me?'':forMe.length?forMe.map(x=>{const ok=x.open<=t;return `<button class="env${ok?' ok':''}" data-env="${esc(x.id)}">${ENV}<span><b>${ok?`From ${esc(x.from)}: ready to open!`:`Sealed by ${esc(x.from)}`}</b><small>${ok?(envSeen(x)?'Opened · tap to read again':'Tap to open'):`Opens in ${tileTxt(daysTo(parseYmd(x.open)))} · ${esc(fmtShort(parseYmd(x.open)))}`}</small></span></button>`}).join(''):`<p class="muted" style="margin:6px 0 0">No envelopes for you yet.</p>`;
   const fromMe=envs.filter(x=>me&&x.from===me).sort((a,b)=>a.open.localeCompare(b.open));
-  $('envOut').innerHTML=fromMe.map(x=>`<div class="nl"><div>For ${esc(x.to)}<small>${x.open<=t?'Ready for them to open':'Sealed until '+esc(fmtShort(parseYmd(x.open)))}</small></div><button class="x" data-envdel="${esc(x.id)}">Delete</button></div>`).join('');
+  $('envOut').innerHTML=fromMe.map(x=>`<div class="nl"><div>For ${esc(x.to)}<small>${x.openedAt?'Opened by them 💌':x.open<=t?'Ready for them to open':'Sealed until '+esc(fmtShort(parseYmd(x.open)))}</small></div><button class="x" data-envdel="${esc(x.id)}">Delete</button></div>`).join('');
 }
 $('envIn').addEventListener('click',e=>{const b=e.target.closest('[data-env]');const x=b&&envs.find(v=>v.id===b.dataset.env);if(!x)return;
   if(x.open>ymd(todayD())){$('envShow').innerHTML=`<p class="hint">Not yet! This one opens on ${esc(fmtLong(parseYmd(x.open)))} 🤫</p>`;return}
-  $('envShow').innerHTML=`<div class="note"><span id="envTxt">${esc(x.text)}</span><small>— ${esc(x.from)}, sealed ${esc(fmtShort(new Date(x.created||0)))}</small></div><button class="say" data-say="envTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;floatHearts(8)});
+  $('envShow').innerHTML=`<div class="note"><span id="envTxt">${esc(x.text)}</span><small>— ${esc(x.from)}, sealed ${esc(fmtShort(new Date(x.created||0)))}</small></div><button class="say" data-say="envTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;floatHearts(8);
+  if(!envSeen(x)){try{localStorage.setItem('olw-envseen-'+x.id,'1')}catch(e){}renderEnvelopes();
+    if(db&&x.to===me)db.doc('envelopes/'+x.id).set({openedAt:Date.now()},{merge:true}).catch(()=>{});
+    if(window.olwNotify)try{window.olwNotify('envelope',`${me} just opened your secret envelope 💌`,'#notes')}catch(e){}}});
 $('envOut').addEventListener('click',e=>{const b=e.target.closest('[data-envdel]');if(b)ask('Delete this envelope?',()=>delDoc('envelopes/'+b.dataset.envdel))});
 $('envSave').onclick=async()=>{const text=$('envText').value.trim(),open_=$('envDate').value;if(!text||!open_||!need()||!needMe())return;
   try{window.olwNotify&&window.olwNotify('envelope','sealed a secret envelope for you ✉️','#notes');await db.doc('envelopes/'+newId('e')).set({from:me,to:partner(),text,open:open_,created:Date.now()});$('envText').value='';$('envDate').value='';banner(`Sealed for ${partner()} ✉️`)}catch(e){status('Could not seal the envelope.')}};

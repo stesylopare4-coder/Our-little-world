@@ -24,20 +24,26 @@
 @keyframes fpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes fbob{50%{transform:translateY(-10px) rotate(4deg)}}
 @keyframes fspark{0%{transform:scale(0);opacity:1;box-shadow:0 0 0 0 currentColor}70%{opacity:1}100%{transform:scale(1);opacity:0;box-shadow:0 -60px 0 -2px currentColor,0 60px 0 -2px currentColor,60px 0 0 -2px currentColor,-60px 0 0 -2px currentColor,42px 42px 0 -2px currentColor,-42px -42px 0 -2px currentColor,42px -42px 0 -2px currentColor,-42px 42px 0 -2px currentColor}}
+#olwFest .fenv{background:#ffffff26;border-radius:16px;padding:10px 14px;font-weight:700;margin-top:14px}
+#olwFest button.fsec{background:transparent;color:#fff;border:2px solid #fffa;box-shadow:none;margin-top:10px}
+#olwFest.brief .fcard p:not(.fenv),#olwFest.brief .fbig+p{display:none}
+#olwFest.brief button:not([data-fenv]){display:none}#olwFest.brief.hasEnv button{display:inline-block}
 @media (prefers-reduced-motion:reduce){#olwFest .fl{display:none}#olwFest .fcard,#olwFest .fem{animation:none}}
 </style>
 <script>
-/* Festive greeting: shows once per person on the day itself (Christmas, New Year's Day). */
-window.olwFestive=function(me,partner,force){
+/* Festive greeting on the day itself (Christmas, New Year's Day): the full greeting the first time, then a short one each time the app is opened that day. */
+window.olwFestive=function(me,partner,force,forceBrief){if(document.getElementById('olwFest'))return;
   const now=new Date(),m=now.getMonth()+1,d=now.getDate(),y=now.getFullYear();
-  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
-  const key=`olw-fest-${kind}-${y}`;if(!force){try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}}
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  let kind=force||(m===12&&d===25?'xmas':m===1&&d===1?'ny':'');if(!kind)return;
+  const key=`olw-fest-${kind}-${y}`;let brief=!!forceBrief;if(!force){try{brief=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch(e){}}
+  let envs=[];try{envs=(window.olwEnvReady&&window.olwEnvReady())||[]}catch(e){}
+  const envLine=envs.length?`<p class="fenv">💌 ${esc(envs[0].from)} left you a secret envelope. It’s ready to open!</p>`:'';
   const el=document.createElement('div');el.id='olwFest';el.className=kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','fH');
   const card=kind==='xmas'
-    ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p><button type="button">Open our little world 🎁</button>`
-    :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p><button type="button">Let’s start ${y} together ✨</button>`;
-  el.innerHTML=`<div class="fcard">${card}</div>`;
+    ?`<div class="fem" aria-hidden="true">🎄</div><h2 id="fH">Merry Christmas, ${esc(me)}!</h2><p>Wishing you a day full of love, laughter and good food.</p><p>Go give ${esc(partner)} a big Christmas hug 🤗💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Open our little world 🎁</button>`
+    :`<div class="fem" aria-hidden="true">🎆</div><h2 id="fH">Happy New Year!</h2><div class="fbig">You made it to ${y} 🥂</div><p>Another year of us, ${esc(me)} &amp; ${esc(partner)}. Here’s to more laughs, more adventures and more love 💜</p>${envLine}${envs.length?`<button type="button" data-fenv="${esc(envs[0].id)}">Open my envelope 💌</button><br>`:''}<button type="button" class="${envs.length?'fsec':''}">Let’s start ${y} together ✨</button>`;
+  el.innerHTML=`<div class="fcard">${card}</div>`;if(brief)el.classList.add('brief');if(envs.length)el.classList.add('hasEnv');
   const C=kind==='xmas'?['#e63946','#f1c40f','#2ecc71','#ffffff','#ff6b81']:['#ffd84d','#ff5fa2','#7cc8ff','#b18cff','#ffffff','#5ff2b4'];
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],add=h=>el.insertAdjacentHTML('beforeend',h);
   for(let i=0;i<14;i++){const c=pick(C);add(`<span class="fl bal" style="left:${rnd(-2,92)}%;background:${c};border-bottom-color:${c};color:${c};animation-duration:${rnd(7,12)}s;animation-delay:${rnd(0,5)}s;transform:scale(${rnd(.7,1.15)})"><i></i></span>`)}
@@ -46,8 +52,11 @@ window.olwFestive=function(me,partner,force){
   else for(let i=0;i<8;i++)add(`<span class="fl spark" style="left:${rnd(8,92)}%;top:${rnd(6,45)}%;color:${pick(C)};animation-delay:${rnd(0,3)}s;animation-duration:${rnd(1.4,2.2)}s"></span>`);
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
   try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
-  const close=()=>{el.classList.add('bye');setTimeout(()=>el.remove(),650)};
-  el.querySelector('button').onclick=close;el.querySelector('button').focus();
+  let closed=false;const close=()=>{if(closed)return;closed=true;el.classList.add('bye');setTimeout(()=>el.remove(),650)};
+  el.addEventListener('click',e=>{const eb=e.target.closest('[data-fenv]');if(eb){close();try{window.olwOpenEnv&&window.olwOpenEnv(eb.dataset.fenv)}catch(x){}return}
+    if(e.target.closest('button')||brief)close()});
+  el.querySelector('button').focus();
+  if(brief&&!envs.length)setTimeout(close,4500);
   el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 };
 </script>

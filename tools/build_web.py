@@ -67,6 +67,7 @@ near = pathlib.Path(__file__).with_name("near.html").read_text()
 page = rep(page, "  <!--NEAR-->", near)
 
 shell = pathlib.Path(__file__).with_name("shell.html").read_text()
+shell = pathlib.Path(__file__).with_name("festive.html").read_text() + shell
 html = page + shell.replace("/*APP_CODE*/", code.replace("</script", "<\\/script")) + tail
 out.write_text(html)
 print("wrote", out, len(html), "bytes")

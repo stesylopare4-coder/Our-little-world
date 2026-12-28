@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.app.PendingIntent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
@@ -237,6 +239,29 @@ public class AppActivity extends Activity {
     class Bridge {
         @JavascriptInterface public boolean isApp() { return true; }
         @JavascriptInterface public boolean canMic() { return true; }
+        @JavascriptInterface public void setSpeaker(boolean on) {
+            runOnUiThread(() -> {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        if (on) {
+                            for (AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                                if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
+                        } else am.clearCommunicationDevice();
+                    } else am.setSpeakerphoneOn(on);
+                } catch (Exception ignored) { }
+            });
+        }
+        @JavascriptInterface public void callEnded() {
+            runOnUiThread(() -> {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+                    am.setMode(AudioManager.MODE_NORMAL);
+                } catch (Exception ignored) { }
+            });
+        }
         @JavascriptInterface public int version() {
             try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Exception e) { return 0; }
         }

@@ -8,7 +8,7 @@ def strip(s, a, b):
 
 for a, b in [('/*F2CSS*/', '/*F2CSS-END*/'), ('<!--F2LAYERS-->', '<!--F2LAYERS-END-->'), ('/*F2JS*/', '/*F2JS-END*/'),
              ('<!--F2HOME-->', '<!--F2HOME-END-->'), ('<!--F2NOTES-->', '<!--F2NOTES-END-->'), ('<!--F2PLAY-->', '<!--F2PLAY-END-->'),
-             ('<!--F2TAB-->', '<!--F2TAB-END-->'), ('<!--F2HOME2-->', '<!--F2HOME2-END-->')]:
+             ('<!--F2TAB-->', '<!--F2TAB-END-->'), ('<!--F2HOME2-->', '<!--F2HOME2-END-->'), ('<!--F2TURN-->', '<!--F2TURN-END-->')]:
     s = strip(s, a, b)
 
 def ins_before(anchor, text):
@@ -76,5 +76,16 @@ play = '''<!--F2PLAY-->
 <!--F2PLAY-END-->
 '''
 ins_before('  <div class="game card" id="g-spin" hidden>', play)
+turn = '''<!--F2TURN-->
+  <details style="margin-top:12px"><summary>📞 Call connection</summary>
+    <p class="hint">Free relay that helps calls connect on mobile data. Sign up at metered.ca (Open Relay), then paste your app name and API key here. It's saved for both phones.</p>
+    <label for="turnApp">App name</label><input id="turnApp" placeholder="e.g. ourlittleworld" autocomplete="off">
+    <label for="turnKey">API key</label><input id="turnKey" placeholder="Paste the key" autocomplete="off">
+    <div class="row"><button class="pink" id="turnSave">Save</button></div>
+    <p class="hint" id="turnState"></p>
+  </details>
+<!--F2TURN-END-->
+'''
+ins_after('<div class="row" style="margin-top:6px"><button class="ghost" id="wrapAgain">🎁 Our year, wrapped</button></div>\n', turn)
 p.write_text(s)
 print('ok')

@@ -12,6 +12,7 @@ const ICONS={
   spk:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'};
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const NAgo=()=>window.AndroidApp||null;
+function speaker(on){if(!call)return;call.speaker=!!on;const NA=NAgo();try{NA&&NA.setSpeaker&&NA.setSpeaker(!!on)}catch(e){}}
 
 /* ---------- chat photos (gallery, in-app camera, view once) ---------- */
 const imgCache={},imgLoading={};
@@ -51,66 +52,100 @@ async function openOnce(id){const x=chat.find(m=>m.id===id);if(!x||!x.img||x.ope
   if(!d){banner('This photo isn’t available any more');return}viewOnceMsg=id;openViewer(d,'View once · it disappears when you close it')}
 
 /* ---------- voice and video calls (WebRTC, signalling through the database) ---------- */
-let call=null,iceCfg={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]},ringT=null,ringCtx=null,ringOsc=null;
+const STUN={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']};let turnCfg=null,turnAt=0,turnErr='';
+let call=null,iceCfg={iceServers:[STUN]},ringT=null,ringCtx=null,ringOsc=null;
 function tone(kind){toneStop();try{ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();const ctx=ringCtx;const beep=()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=kind==='in'?740:440;g.gain.value=0;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime;
     g.gain.setTargetAtTime(.15,t,.02);g.gain.setTargetAtTime(0,t+(kind==='in'?.35:1),.05);if(kind==='in'){g.gain.setTargetAtTime(.15,t+.5,.02);g.gain.setTargetAtTime(0,t+.85,.05)}o.start(t);o.stop(t+1.4)};
     beep();ringOsc=setInterval(()=>{beep();if(kind==='in')vib([400,200,400])},kind==='in'?2000:3000)}catch(e){}}
 function toneStop(){clearInterval(ringOsc);ringOsc=null}
 function callUI(){const L=$('callLayer');if(!call){L.hidden=true;return}L.hidden=false;const P=call.peer;$('callAv').textContent=P[0];$('callWho').textContent=P;
   L.classList.toggle('vid',call.type==='video');L.classList.toggle('live',call.state==='live');
-  $('callSt').textContent=call.state==='ringing-in'?(call.type==='video'?'Incoming video call…':'Incoming voice call…'):call.state==='ringing-out'?'Calling…':call.state==='connecting'?'Connecting…':call.state==='live'?fmtDur((Date.now()-call.t0)/1000):call.msg||'';
-  $('callRemote').hidden=!(call.type==='video'&&call.state==='live');$('callLocal').hidden=!(call.type==='video'&&call.local);
+  $('callSt').textContent=call.state==='ringing-in'?(call.type==='video'?'Incoming video call…':'Incoming voice call…'):call.state==='ringing-out'?(call.ringing?'Ringing…':'Calling…'):call.state==='connecting'?'Connecting…':call.state==='live'?fmtDur((Date.now()-call.t0)/1000):call.msg||'';
+  $('callRemote').hidden=!(call.type==='video'&&call.state==='live');$('callLocal').hidden=!(call.local&&call.local.getVideoTracks().length);
   const B=[];if(call.state==='ringing-in')B.push(`<button class="cb end" data-cb="decline" aria-label="Decline">${ICONS.hang}</button>`,`<button class="cb ok" data-cb="accept" aria-label="Answer">${call.type==='video'?ICONS.video:ICONS.phone}</button>`);
   else{B.push(`<button class="cb" data-cb="mute" aria-pressed="${!!call.muted}" aria-label="Mute">${call.muted?ICONS.micOff:ICONS.mic}</button>`);
-    if(call.type==='video')B.push(`<button class="cb" data-cb="cam" aria-pressed="${!!call.camOff}" aria-label="Camera off">${call.camOff?ICONS.camOff:ICONS.video}</button>`,`<button class="cb" data-cb="flip" aria-label="Switch camera">${ICONS.flip}</button>`);
+    if(call.type!=='video'&&call.state==='live')B.push(`<button class="cb" data-cb="tovideo" aria-label="Switch to video call">${ICONS.video}</button>`);
+    if(call.type==='video'&&call.state==='live'&&!(call.local&&call.local.getVideoTracks().length))B.push(`<button class="cb" data-cb="tovideo" aria-label="Turn on my camera" style="background:#2fbf71">${ICONS.video}</button>`);
+    const NAs=NAgo();if(NAs&&NAs.setSpeaker&&call.state!=='ringing-in')B.push(`<button class="cb" data-cb="spk" aria-pressed="${!!call.speaker}" aria-label="Speaker">${ICONS.spk}</button>`);
+    if(call.local&&call.local.getVideoTracks().length)B.push(`<button class="cb" data-cb="cam" aria-pressed="${!!call.camOff}" aria-label="Camera off">${call.camOff?ICONS.camOff:ICONS.video}</button>`,`<button class="cb" data-cb="flip" aria-label="Switch camera">${ICONS.flip}</button>`);
     B.push(`<button class="cb end" data-cb="end" aria-label="End call">${ICONS.hang}</button>`)}
   $('callBtns').innerHTML=B.join('')}
 setInterval(()=>{if(call&&call.state==='live')$('callSt').textContent=fmtDur((Date.now()-call.t0)/1000)},1000);
 async function getMedia(type,face){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:face||'user',width:{ideal:960},height:{ideal:720}}:false})}
 function newPc(){const pc=new RTCPeerConnection(iceCfg);
   pc.onicecandidate=e=>{if(e.candidate&&call&&db)db.doc('callice/'+newId('i')).set({callId:call.id,from:me,c:JSON.parse(JSON.stringify(e.candidate.toJSON())),at:Date.now()}).catch(()=>{})};
-  pc.ontrack=e=>{const st=e.streams[0];if(!st)return;const v=$('callRemote'),a=$('callAudio');v.onplaying=a.onplaying=()=>{$('callTap').hidden=true};if(call&&call.type==='video'){v.srcObject=st;v.play().catch(()=>{$('callTap').hidden=false})}else{a.srcObject=st;a.play().catch(()=>{$('callTap').hidden=false})}};
+  pc.ontrack=e=>{const st=e.streams[0];if(!st)return;const v=$('callRemote'),a=$('callAudio');v.onplaying=a.onplaying=()=>{$('callTap').hidden=true};if(v.srcObject!==st){v.srcObject=st}v.play().catch(()=>{$('callTap').hidden=false});if(e.track.kind==='video'&&call&&call.type!=='video'){call.type='video';if(!call.speaker)speaker(true);callUI()}};
   pc.onconnectionstatechange=()=>{if(!call)return;const s=pc.connectionState;
     if(s==='connected'){if(call.state!=='live'){call.state='live';call.t0=Date.now();toneStop();callUI()}}
     else if(s==='disconnected'){$('callSt').textContent='Reconnecting…'}
-    else if(s==='failed'){endCall(false,'Couldn’t connect. The network may be blocking calls.')}};
+    else if(s==='failed'){call.failed=true;endCall(false,'Couldn’t connect. The network may be blocking calls.')}};
   return pc}
 function listenIce(){if(!call||!db)return;const seen=new Set();call.unIce=db.collection('callice').where('callId','==',call.id).onSnapshot(s=>{s.docs.forEach(d=>{const x=d.data();if(!x||x.from===me||seen.has(d.id)||!call||!call.pc)return;seen.add(d.id);
   const add=()=>call.pc.addIceCandidate(new RTCIceCandidate(x.c)).catch(()=>{});if(call.pc.remoteDescription)add();else(call.pendIce=call.pendIce||[]).push(add)})},()=>{})}
 function flushIce(){const l=(call&&call.pendIce)||[];call.pendIce=[];l.forEach(f=>f())}
+async function renegotiate(){if(!call||!call.pc)return;call.negSeq=(call.negSeq||0)+1;const o=await call.pc.createOffer();await call.pc.setLocalDescription(o);
+  call.negWait=call.negSeq;await db.doc('calls/current').set({neg:{seq:call.negSeq,by:me,offer:{type:o.type,sdp:o.sdp}}},{merge:true}).catch(()=>{})}
+async function toVideo(){if(!call||!call.pc||call.state!=='live')return;if(call.local&&call.local.getVideoTracks().length)return;
+  try{const s2=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}}});const vt=s2.getVideoTracks()[0];call.local.addTrack(vt);call.pc.addTrack(vt,call.local);
+    call.type='video';if(!call.speaker)speaker(true);$('callLocal').srcObject=call.local;$('callLocal').style.transform='scaleX(-1)';callUI();await renegotiate()}catch(e){banner('Allow the camera to switch to video')}}
+async function onNeg(d){if(!call||!call.pc)return;
+  if(d.neg&&d.neg.by!==me&&d.neg.seq>(call.negSeen||0)){call.negSeen=d.neg.seq;try{await call.pc.setRemoteDescription(new RTCSessionDescription(d.neg.offer));const a=await call.pc.createAnswer();await call.pc.setLocalDescription(a);
+    await db.doc('calls/current').set({negAns:{seq:d.neg.seq,by:me,answer:{type:a.type,sdp:a.sdp}}},{merge:true})}catch(e){}}
+  if(d.negAns&&d.negAns.by!==me&&call.negWait&&d.negAns.seq===call.negWait){call.negWait=0;try{await call.pc.setRemoteDescription(new RTCSessionDescription(d.negAns.answer))}catch(e){}}}
+function logCall(c){if(!c||c.role!=='out'||c.logged||!db||!me)return;c.logged=true;const kind=c.type==='video'?'video':'voice',dur=c.t0?Math.round((Date.now()-c.t0)/1000):0;
+  const st=c.t0?'done':c.failed?'failed':c.declined?'declined':'missed',icon=c.type==='video'?'🎥':'📞';
+  const text=st==='done'?`${icon} ${kind==='video'?'Video':'Voice'} call · ${fmtDur(dur)}`:st==='declined'?`📵 Declined ${kind} call`:st==='failed'?`${icon} Call couldn’t connect`:`📵 Missed ${kind} call`;
+  const id=newId('c'),x={from:me,text,at:Date.now(),call:{type:c.type==='video'?'video':'audio',st,dur}};chatIn({id,...x});db.doc('chat/'+id).set(x).catch(()=>{})}
+function callLogHtml(x){const c=x.call,mine=x.from===me,kind=c.type==='video'?'video':'voice',K=kind==='video'?'Video':'Voice';
+  const t=mine?(c.st==='done'?`${K} call · ${fmtDur(c.dur)}`:c.st==='declined'?`${K} call · Declined`:c.st==='failed'?'Call couldn’t connect':`${K} call · No answer`)
+    :(c.st==='done'?`${K} call · ${fmtDur(c.dur)}`:c.st==='declined'?`You declined a ${kind} call`:`Missed ${kind} call`);
+  const red=!mine&&c.st!=='done'&&c.st!=='declined';
+  return `<span class="clog${red?' miss':''}">${c.type==='video'?ICONS.video:ICONS.phone}<span>${esc(t)}</span></span>`}
+async function refreshTurn(force){if(!turnCfg||!turnCfg.key||!turnCfg.app)return;if(!force&&Date.now()-turnAt<30*60e3)return;
+  try{const app=String(turnCfg.app).toLowerCase().replace(/^https?:\/\//,'').replace(/\.metered\.live.*$/,'').replace(/[^a-z0-9-]/g,'');
+    const r=await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(turnCfg.key)}`,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);const list=await r.json();if(!Array.isArray(list)||!list.length)throw new Error('empty');
+    iceCfg={iceServers:[STUN,...list.filter(x=>x&&x.urls)]};turnAt=Date.now();turnErr=''}catch(e){turnErr=String(e.message||e)}
+  renderTurnBox()}
+function renderTurnBox(){const el=$('turnState');if(!el)return;el.textContent=!turnCfg||!turnCfg.key?'Not set up yet: calls may not connect on mobile data.':turnErr?`Saved, but it didn’t work (${turnErr}). Check the app name and key.`:turnAt?'✓ Call relay is working':'Saved. Checking…'}
+if($('turnSave'))$('turnSave').onclick=async()=>{const app=$('turnApp').value.trim(),key=$('turnKey').value.trim();if(!app||!key){banner('Fill in both boxes');return}if(!need())return;
+  try{await db.doc('config/turn').set({app,key,at:Date.now(),by:me});$('turnKey').value='';banner('Saved for both phones ✓')}catch(e){status('Couldn’t save that.')}};
 async function startCall(type){if(call||!need()||!needMe())return;if(!window.RTCPeerConnection){banner('Calls don’t work on this phone');return}
   const NA=NAgo();if(NA&&!NA.version){banner('Please update the app to make calls');return}
-  call={id:newId('call'),type,peer:partner(),role:'out',state:'ringing-out'};callUI();
+  call={id:newId('call'),type,peer:partner(),role:'out',state:'ringing-out'};callUI();await refreshTurn();
   try{call.local=await getMedia(type);}catch(e){call.msg=type==='video'?'Allow the camera and microphone to call':'Allow the microphone to call';call.state='ended';callUI();setTimeout(()=>{call=null;callUI()},2500);return}
-  if(type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}
+  if(type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}speaker(type==='video');
   const pc=call.pc=newPc();call.local.getTracks().forEach(t=>pc.addTrack(t,call.local));listenIce();
   const off=await pc.createOffer();await pc.setLocalDescription(off);
   try{await db.doc('calls/current').set({id:call.id,from:me,to:call.peer,type,state:'ringing',offer:{type:off.type,sdp:off.sdp},at:Date.now()})}catch(e){endCall(false,'Couldn’t start the call');return}
   tone('out');callUI();if(window.olwNotify)try{window.olwNotify('call',`${type==='video'?'🎥':'📞'} ${me} is calling you. Open the app to answer`,'#chat')}catch(e){}
   clearTimeout(ringT);ringT=setTimeout(()=>{if(call&&call.state==='ringing-out'){db.doc('calls/current').set({state:'missed'},{merge:true}).catch(()=>{});if(window.olwNotify)try{window.olwNotify('call',`📵 Missed ${type==='video'?'video':'voice'} call from ${me}`,'#chat')}catch(e){}endCall(true,'No answer')}},45000)}
-async function acceptCall(){if(!call||call.state!=='ringing-in')return;toneStop();call.state='connecting';callUI();
+async function acceptCall(){if(!call||call.state!=='ringing-in')return;toneStop();call.state='connecting';callUI();await refreshTurn();
   try{call.local=await getMedia(call.type)}catch(e){try{if(call.type==='video'){call.local=await getMedia('audio');call.type='audio'}else throw e}catch(e2){declineCall('Allow the microphone to answer');return}}
-  if(call.type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}
+  if(call.type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}speaker(call.type==='video');
   const pc=call.pc=newPc();call.local.getTracks().forEach(t=>pc.addTrack(t,call.local));listenIce();
   await pc.setRemoteDescription(new RTCSessionDescription(call.offer));flushIce();const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
   try{await db.doc('calls/current').set({state:'accepted',answer:{type:ans.type,sdp:ans.sdp},answeredAt:Date.now()},{merge:true})}catch(e){endCall(false,'Couldn’t answer');return}callUI()}
 function declineCall(msg){if(!call)return;db.doc('calls/current').set({state:'declined'},{merge:true}).catch(()=>{});endCall(true,msg||'')}
-function endCall(silent,msg){toneStop();clearTimeout(ringT);if(!call)return;const c=call;
+function endCall(silent,msg){toneStop();clearTimeout(ringT);if(!call)return;const c=call;logCall(c);try{const NA=NAgo();NA&&NA.callEnded&&NA.callEnded()}catch(e){}
   if(!silent)db&&db.doc('calls/current').set({state:'ended'},{merge:true}).catch(()=>{});
   try{c.unIce&&c.unIce()}catch(e){}try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}
-  $('callRemote').srcObject=null;$('callAudio').srcObject=null;$('callLocal').srcObject=null;$('callTap').hidden=true;
+  $('callRemote').srcObject=null;$('callLocal').srcObject=null;$('callTap').hidden=true;
   if(msg){c.state='ended';c.msg=msg;call=c;callUI();setTimeout(()=>{if(call===c){call=null;callUI()}},2600)}else{call=null;callUI()}}
 function onCallDoc(d){if(!d||!me)return;
   if(call&&d.id===call.id){
     if(call.role==='out'&&d.state==='accepted'&&d.answer&&call.pc&&!call.pc.currentRemoteDescription){clearTimeout(ringT);toneStop();call.state='connecting';callUI();call.pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(flushIce).catch(()=>{})}
-    if(d.state==='declined'&&call.role==='out')endCall(true,`${call.peer} can’t talk right now`);
+    if(call.role==='out'&&d.ringingAt&&!call.ringing&&call.state==='ringing-out'){call.ringing=true;callUI()}
+    onNeg(d);
+    if(d.state==='declined'&&call.role==='out'){call.declined=true;endCall(true,`${call.peer} can’t talk right now`)}
     if(d.state==='ended'||d.state==='missed'&&call.role==='in')endCall(true,call.state==='live'?'Call ended':'Missed call');
     return}
   if(!call&&d.state==='ringing'&&d.to===me&&NAMES.includes(d.from)&&Date.now()-(+d.at||0)<50000){
-    call={id:d.id,type:d.type==='video'?'video':'audio',peer:d.from,role:'in',state:'ringing-in',offer:d.offer};tone('in');callUI();
+    call={id:d.id,type:d.type==='video'?'video':'audio',peer:d.from,role:'in',state:'ringing-in',offer:d.offer};tone('in');callUI();db.doc('calls/current').set({ringingAt:Date.now()},{merge:true}).catch(()=>{});
     setTimeout(()=>{if(call&&call.id===d.id&&call.state==='ringing-in')endCall(true,'Missed call')},Math.max(1000,50000-(Date.now()-d.at)))}}
 $('callBtns').addEventListener('click',async e=>{const b=e.target.closest('[data-cb]');if(!b||!call)return;const k=b.dataset.cb;
-  if(k==='accept')acceptCall();if(k==='decline')declineCall();if(k==='end')endCall(false,'Call ended');
+  if(k==='accept')acceptCall();if(k==='tovideo')toVideo();
+  if(k==='spk'){speaker(!call.speaker);callUI()}if(k==='decline')declineCall();if(k==='end')endCall(false,'Call ended');
   if(k==='mute'&&call.local){call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);callUI()}
   if(k==='cam'&&call.local){call.camOff=!call.camOff;call.local.getVideoTracks().forEach(t=>t.enabled=!call.camOff);callUI()}
   if(k==='flip'&&call.local&&call.pc){call.face=call.face==='environment'?'user':'environment';try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.face}});const nt=s.getVideoTracks()[0];
@@ -182,8 +217,8 @@ $('mkSpace').onclick=async()=>{if(!need()||!needMe())return;const on=!(spaces[me
 /* ---------- Our year, wrapped ---------- */
 const wrapYear=()=>{const d=new Date();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear()};
 const wrapOn=()=>{const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return m===12&&dd>=26||m===1&&dd<=15};
-function wrapStats(){const Y=wrapYear(),y0=new Date(Y,0,1).getTime(),y1=new Date(Y+1,0,1).getTime(),inY=t=>t>=y0&&t<y1,N=['Stesyl','Nigel'];
-  const msgs=chat.filter(m=>inY(m.at)&&!m.deleted),by={Stesyl:0,Nigel:0};msgs.forEach(m=>by[m.from]=(by[m.from]||0)+1);
+function wrapStats(all){const Y=wrapYear(),y0=new Date(Y,0,1).getTime(),y1=new Date(Y+1,0,1).getTime(),inY=t=>t>=y0&&t<y1,N=['Stesyl','Nigel'];
+  const msgs=(all||chat).filter(m=>inY(+m.at||0)&&!m.deleted&&!m.call),by={Stesyl:0,Nigel:0};msgs.forEach(m=>by[m.from]=(by[m.from]||0)+1);
   const emo={};msgs.forEach(m=>{(String(m.text).match(/\p{Extended_Pictographic}/gu)||[]).forEach(e=>{if(e!=='📷'&&e!=='🎤')emo[e]=(emo[e]||0)+1})});const topE=Object.entries(emo).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
   const days={};msgs.forEach(m=>{const k=ymd(new Date(m.at));days[k]=(days[k]||0)+1});const busy=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
   const voice=msgs.filter(m=>m.voice).length,pics=msgs.filter(m=>m.img).length;
@@ -196,7 +231,7 @@ function wrapStats(){const Y=wrapYear(),y0=new Date(Y,0,1).getTime(),y1=new Date
   return {Y,msgs:msgs.length,by,topE,busy,voice,pics,notes:nY.length,nBy,ph,games:games.length,gw,draws,hearts,dq,bk,daysTog,songs:songs.length,firsts:firsts.length}}
 const WBG=['linear-gradient(160deg,#5b3c99,#2a1840)','linear-gradient(160deg,#e2557f,#7a1d4a)','linear-gradient(160deg,#1f7a4d,#0b3a24)','linear-gradient(160deg,#c9932a,#6b4a10)','linear-gradient(160deg,#3a6ad6,#1a2d66)','linear-gradient(160deg,#8a5cc9,#e2557f)','linear-gradient(160deg,#111,#3a2a55)'];
 let wrapI=0,wrapT=null,wrapSlides=[];
-function wrapBuild(){const s=wrapStats(),P=s.by,lead=(a,b)=>a===b?'It’s a tie 😄':a>b?'Stesyl':'Nigel',W=[];
+function wrapBuild(all){const s=wrapStats(all),P=s.by,lead=(a,b)=>a===b?'It’s a tie 😄':a>b?'Stesyl':'Nigel',W=[];
   W.push(`<div class="k">Our little world</div><h2>${s.Y}, wrapped 🎁</h2><p>A look back at your year together, Stesyl &amp; Nigel.</p><p style="opacity:.8">Tap to continue →</p>`);
   W.push(`<div class="k">Together</div><div class="num" data-count="${s.daysTog}">0</div><h2>days of us</h2><p>Since 13 March 2025, and still counting 💜</p>`);
   if(s.msgs)W.push(`<div class="k">Chat</div><div class="num" data-count="${s.msgs}">0</div><h2>messages this year</h2><div class="vs"><div><b>${P.Stesyl}</b>from Stesyl</div><div><b>${P.Nigel}</b>from Nigel</div></div><p>${P.Stesyl===P.Nigel?'Perfectly balanced 😄':`${lead(P.Stesyl,P.Nigel)} was the chattiest 😄`}</p>`);
@@ -217,7 +252,7 @@ function wrapShow(i){wrapI=Math.max(0,Math.min(wrapSlides.length-1,i));const st=
   const bar=$('wrapBars').children[wrapI].firstChild;requestAnimationFrame(()=>{bar.style.transition='width 6s linear';bar.style.width='100%'});
   st.querySelectorAll('[data-count]').forEach(n=>{const to=+n.dataset.count,t0=performance.now();const tick=t=>{const p=Math.min(1,(t-t0)/1200);n.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)});
   clearTimeout(wrapT);wrapT=setTimeout(()=>{if(wrapI<wrapSlides.length-1)wrapShow(wrapI+1)},6000)}
-function openWrap(){wrapBuild();$('wrapLayer').hidden=false;wrapShow(0);try{localSet('olw-wrap-'+wrapYear(),'1')}catch(e){}renderWrapCard()}
+async function openWrap(){let all=null;try{const q=await db.collection('chat').get();all=q.docs.map(d=>({id:d.id,...d.data()})).filter(m=>NAMES.includes(m.from))}catch(e){}wrapBuild(all);$('wrapLayer').hidden=false;wrapShow(0);try{localSet('olw-wrap-'+wrapYear(),'1')}catch(e){}renderWrapCard()}
 $('wrapX').onclick=e=>{e.stopPropagation();clearTimeout(wrapT);$('wrapLayer').hidden=true};
 $('wrapLayer').addEventListener('click',e=>{if(e.target.closest('#wrapX'))return;const x=e.clientX/window.innerWidth;if(x<.3)wrapShow(wrapI-1);else if(wrapI<wrapSlides.length-1)wrapShow(wrapI+1);else{clearTimeout(wrapT);$('wrapLayer').hidden=true}});
 function renderWrapCard(){const c=$('wrapCard');if(!c)return;c.hidden=!wrapOn();const Y=wrapYear(),seen=localGet('olw-wrap-'+Y);c.innerHTML=`<span class="ei" aria-hidden="true">🎁</span><span><b>Our ${Y}, wrapped</b><small>${seen?'Watch it again':'Your year together in a little story. Tap to watch'}</small></span>`}
@@ -230,7 +265,7 @@ $('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]
 
 /* ---------- f2: subscriptions ---------- */
 function startF2(sub){
-  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.urls){const t={urls:d.urls};if(d.username){t.username=d.username;t.credential=d.credential}iceCfg={iceServers:[...iceCfg.iceServers.filter(x=>!x.username),t]}}},()=>{});
+  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;turnCfg=d&&d.key&&d.app?{key:String(d.key),app:String(d.app)}:null;if($('turnApp')&&d&&d.app)$('turnApp').value=d.app;turnAt=0;turnErr='';renderTurnBox();refreshTurn(true)},()=>{});
   db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});
   sub('watchlist',l=>{wl=l.filter(x=>x.title);renderWatch()});
   db.doc('watch/now').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d||!d.vid){wnow=null;try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}renderWatch();return}

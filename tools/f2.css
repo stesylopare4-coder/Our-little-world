@@ -85,4 +85,5 @@
 .wrapCard{background:linear-gradient(135deg,#5b3c99,#e2557f);color:#fff;border:0;width:calc(100% - 24px);margin:12px auto 0;display:flex;align-items:center;gap:12px;border-radius:20px;padding:14px 16px;text-align:left;font-weight:400}
 .wrapCard[hidden]{display:none}.wrapCard .ei{font-size:38px}.wrapCard b{display:block;font-size:17px}.wrapCard small{opacity:.9}
 @media (prefers-reduced-motion:reduce){#wrapLayer .fl,#hugLayer .hug,#callLayer .cwho .big{animation:none}}
+.bub .clog{display:flex;align-items:center;gap:8px;font-weight:700}.bub .clog .ic{width:20px;height:20px}.bub .clog.miss{color:#e5484d}
 /*F2CSS-END*/

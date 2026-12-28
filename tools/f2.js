@@ -1,0 +1,244 @@
+/*F2JS*/
+/* ================= MORE FEATURES: chat photos & camera, calls, watch together, reasons, make-up, wrapped ================= */
+const ICONS={
+  mic:'<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>',
+  clip:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+  phone:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+  video:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
+  hang:'<svg class="ic" viewBox="0 0 24 24" style="transform:rotate(135deg)"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+  micOff:'<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>',
+  camOff:'<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3zM3 3l18 18"/></svg>',
+  flip:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/></svg>',
+  spk:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const NAgo=()=>window.AndroidApp||null;
+
+/* ---------- chat photos (gallery, in-app camera, view once) ---------- */
+const imgCache={},imgLoading={};
+function chatImg(iid){if(imgCache[iid])return imgCache[iid];
+  if(!imgLoading[iid]&&db){imgLoading[iid]=1;db.doc('blobs/'+iid).get().then(s=>{const d=s.exists&&s.data().d;if(d){imgCache[iid]=d;document.querySelectorAll(`img[data-iid="${CSS.escape(iid)}"]`).forEach(i=>i.src=d)}else imgLoading[iid]=0}).catch(()=>{imgLoading[iid]=0})}
+  return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}
+function imgHtml(x){const g=x.img,mine=x.from===me;
+  if(g.once){const used=!!x.opened;
+    if(mine)return `<span class="once used"><span class="oc">1</span>${used?'Opened':'View once photo'}</span>`;
+    return used?`<span class="once used"><span class="oc">1</span>Opened</span>`:`<button type="button" class="once" data-once="${esc(x.id)}"><span class="oc">1</span>Photo · tap to view once</button>`}
+  return `<img class="cimg" data-iid="${esc(g.iid)}" data-img="${esc(g.iid)}" src="${chatImg(g.iid)}" alt="Photo from ${esc(x.from)}" style="aspect-ratio:${g.w&&g.h?g.w+'/'+g.h:'4/3'}">`}
+let prevBlob=null;
+function openPreview(blob){prevBlob=blob;const u=URL.createObjectURL(blob);$('prevImg').src=u;$('prevTo').textContent=partner();$('prevOnce').setAttribute('aria-pressed','false');$('prevLayer').hidden=false}
+$('prevBack').onclick=()=>{$('prevLayer').hidden=true;prevBlob=null};
+$('prevOnce').onclick=()=>{const b=$('prevOnce');b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')};
+$('prevSend').onclick=async()=>{if(!prevBlob||!need()||!needMe())return;const once=$('prevOnce').getAttribute('aria-pressed')==='true',b=$('prevSend');b.disabled=true;b.textContent='Sending…';
+  try{let w=0,h=0;try{const bm=await createImageBitmap(prevBlob);const s=Math.min(1,1400/Math.max(bm.width,bm.height));w=Math.round(bm.width*s);h=Math.round(bm.height*s)}catch(e){}
+    const a=await assets.upload(prevBlob);imgCache[a.id]=a.url||'';$('prevLayer').hidden=true;prevBlob=null;
+    await sendChat(once?'📷 View once photo':'📷 Photo',{iid:a.id,w,h,once})}catch(e){status('The photo didn’t send. Check your connection.')}
+  b.disabled=false;b.textContent='Send ➤'};
+$('cGal').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f){camStop();openPreview(f)}});
+let camStream=null,camFace='environment';
+async function camStart(){if(!need()||!needMe())return;$('camLayer').hidden=false;$('camMsg').textContent='';
+  try{camStop(true);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFace,width:{ideal:1920},height:{ideal:1080}},audio:false});$('camVid').srcObject=camStream;$('camVid').style.transform=camFace==='user'?'scaleX(-1)':''}
+  catch(e){$('camMsg').textContent=NAgo()&&!NAgo().version?'Update the app to use the camera':'Allow the camera to take photos';}}
+function camStop(keep){try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null;if(!keep)$('camLayer').hidden=true}
+$('camClose').onclick=()=>camStop();$('camFlip').onclick=()=>{camFace=camFace==='user'?'environment':'user';camStart()};
+$('camGal').onclick=()=>$('cGal').click();
+$('camShot').onclick=()=>{const v=$('camVid');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext('2d');
+  if(camFace==='user'){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(v,0,0);vib(30);c.toBlob(b=>{if(b){camStop();openPreview(b)}},'image/jpeg',.9)};
+function openViewer(src,info){$('viewImg').src=src;$('viewInfo').textContent=info||'';$('viewLayer').hidden=false}
+let viewOnceMsg=null;
+$('viewClose').onclick=()=>{$('viewLayer').hidden=true;$('viewImg').src='';
+  if(viewOnceMsg){const x=chat.find(m=>m.id===viewOnceMsg);viewOnceMsg=null;if(x&&!x.opened){x.opened=true;saveMsg({...x});const iid=x.img&&x.img.iid;if(iid&&db)db.doc('blobs/'+iid).delete().catch(()=>{});delete imgCache[iid];renderChat()}}};
+async function openOnce(id){const x=chat.find(m=>m.id===id);if(!x||!x.img||x.opened||x.from===me)return;
+  let d=imgCache[x.img.iid];if(!d){try{const s=await db.doc('blobs/'+x.img.iid).get();d=s.exists&&s.data().d}catch(e){}}
+  if(!d){banner('This photo isn’t available any more');return}viewOnceMsg=id;openViewer(d,'View once · it disappears when you close it')}
+
+/* ---------- voice and video calls (WebRTC, signalling through the database) ---------- */
+let call=null,iceCfg={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]},ringT=null,ringCtx=null,ringOsc=null;
+function tone(kind){toneStop();try{ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();const ctx=ringCtx;const beep=()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=kind==='in'?740:440;g.gain.value=0;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime;
+    g.gain.setTargetAtTime(.15,t,.02);g.gain.setTargetAtTime(0,t+(kind==='in'?.35:1),.05);if(kind==='in'){g.gain.setTargetAtTime(.15,t+.5,.02);g.gain.setTargetAtTime(0,t+.85,.05)}o.start(t);o.stop(t+1.4)};
+    beep();ringOsc=setInterval(()=>{beep();if(kind==='in')vib([400,200,400])},kind==='in'?2000:3000)}catch(e){}}
+function toneStop(){clearInterval(ringOsc);ringOsc=null}
+function callUI(){const L=$('callLayer');if(!call){L.hidden=true;return}L.hidden=false;const P=call.peer;$('callAv').textContent=P[0];$('callWho').textContent=P;
+  L.classList.toggle('vid',call.type==='video');L.classList.toggle('live',call.state==='live');
+  $('callSt').textContent=call.state==='ringing-in'?(call.type==='video'?'Incoming video call…':'Incoming voice call…'):call.state==='ringing-out'?'Calling…':call.state==='connecting'?'Connecting…':call.state==='live'?fmtDur((Date.now()-call.t0)/1000):call.msg||'';
+  $('callRemote').hidden=!(call.type==='video'&&call.state==='live');$('callLocal').hidden=!(call.type==='video'&&call.local);
+  const B=[];if(call.state==='ringing-in')B.push(`<button class="cb end" data-cb="decline" aria-label="Decline">${ICONS.hang}</button>`,`<button class="cb ok" data-cb="accept" aria-label="Answer">${call.type==='video'?ICONS.video:ICONS.phone}</button>`);
+  else{B.push(`<button class="cb" data-cb="mute" aria-pressed="${!!call.muted}" aria-label="Mute">${call.muted?ICONS.micOff:ICONS.mic}</button>`);
+    if(call.type==='video')B.push(`<button class="cb" data-cb="cam" aria-pressed="${!!call.camOff}" aria-label="Camera off">${call.camOff?ICONS.camOff:ICONS.video}</button>`,`<button class="cb" data-cb="flip" aria-label="Switch camera">${ICONS.flip}</button>`);
+    B.push(`<button class="cb end" data-cb="end" aria-label="End call">${ICONS.hang}</button>`)}
+  $('callBtns').innerHTML=B.join('')}
+setInterval(()=>{if(call&&call.state==='live')$('callSt').textContent=fmtDur((Date.now()-call.t0)/1000)},1000);
+async function getMedia(type,face){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:face||'user',width:{ideal:960},height:{ideal:720}}:false})}
+function newPc(){const pc=new RTCPeerConnection(iceCfg);
+  pc.onicecandidate=e=>{if(e.candidate&&call&&db)db.doc('callice/'+newId('i')).set({callId:call.id,from:me,c:JSON.parse(JSON.stringify(e.candidate.toJSON())),at:Date.now()}).catch(()=>{})};
+  pc.ontrack=e=>{const st=e.streams[0];if(!st)return;const v=$('callRemote'),a=$('callAudio');v.onplaying=a.onplaying=()=>{$('callTap').hidden=true};if(call&&call.type==='video'){v.srcObject=st;v.play().catch(()=>{$('callTap').hidden=false})}else{a.srcObject=st;a.play().catch(()=>{$('callTap').hidden=false})}};
+  pc.onconnectionstatechange=()=>{if(!call)return;const s=pc.connectionState;
+    if(s==='connected'){if(call.state!=='live'){call.state='live';call.t0=Date.now();toneStop();callUI()}}
+    else if(s==='disconnected'){$('callSt').textContent='Reconnecting…'}
+    else if(s==='failed'){endCall(false,'Couldn’t connect. The network may be blocking calls.')}};
+  return pc}
+function listenIce(){if(!call||!db)return;const seen=new Set();call.unIce=db.collection('callice').where('callId','==',call.id).onSnapshot(s=>{s.docs.forEach(d=>{const x=d.data();if(!x||x.from===me||seen.has(d.id)||!call||!call.pc)return;seen.add(d.id);
+  const add=()=>call.pc.addIceCandidate(new RTCIceCandidate(x.c)).catch(()=>{});if(call.pc.remoteDescription)add();else(call.pendIce=call.pendIce||[]).push(add)})},()=>{})}
+function flushIce(){const l=(call&&call.pendIce)||[];call.pendIce=[];l.forEach(f=>f())}
+async function startCall(type){if(call||!need()||!needMe())return;if(!window.RTCPeerConnection){banner('Calls don’t work on this phone');return}
+  const NA=NAgo();if(NA&&!NA.version){banner('Please update the app to make calls');return}
+  call={id:newId('call'),type,peer:partner(),role:'out',state:'ringing-out'};callUI();
+  try{call.local=await getMedia(type);}catch(e){call.msg=type==='video'?'Allow the camera and microphone to call':'Allow the microphone to call';call.state='ended';callUI();setTimeout(()=>{call=null;callUI()},2500);return}
+  if(type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}
+  const pc=call.pc=newPc();call.local.getTracks().forEach(t=>pc.addTrack(t,call.local));listenIce();
+  const off=await pc.createOffer();await pc.setLocalDescription(off);
+  try{await db.doc('calls/current').set({id:call.id,from:me,to:call.peer,type,state:'ringing',offer:{type:off.type,sdp:off.sdp},at:Date.now()})}catch(e){endCall(false,'Couldn’t start the call');return}
+  tone('out');callUI();if(window.olwNotify)try{window.olwNotify('call',`${type==='video'?'🎥':'📞'} ${me} is calling you. Open the app to answer`,'#chat')}catch(e){}
+  clearTimeout(ringT);ringT=setTimeout(()=>{if(call&&call.state==='ringing-out'){db.doc('calls/current').set({state:'missed'},{merge:true}).catch(()=>{});if(window.olwNotify)try{window.olwNotify('call',`📵 Missed ${type==='video'?'video':'voice'} call from ${me}`,'#chat')}catch(e){}endCall(true,'No answer')}},45000)}
+async function acceptCall(){if(!call||call.state!=='ringing-in')return;toneStop();call.state='connecting';callUI();
+  try{call.local=await getMedia(call.type)}catch(e){try{if(call.type==='video'){call.local=await getMedia('audio');call.type='audio'}else throw e}catch(e2){declineCall('Allow the microphone to answer');return}}
+  if(call.type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}
+  const pc=call.pc=newPc();call.local.getTracks().forEach(t=>pc.addTrack(t,call.local));listenIce();
+  await pc.setRemoteDescription(new RTCSessionDescription(call.offer));flushIce();const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+  try{await db.doc('calls/current').set({state:'accepted',answer:{type:ans.type,sdp:ans.sdp},answeredAt:Date.now()},{merge:true})}catch(e){endCall(false,'Couldn’t answer');return}callUI()}
+function declineCall(msg){if(!call)return;db.doc('calls/current').set({state:'declined'},{merge:true}).catch(()=>{});endCall(true,msg||'')}
+function endCall(silent,msg){toneStop();clearTimeout(ringT);if(!call)return;const c=call;
+  if(!silent)db&&db.doc('calls/current').set({state:'ended'},{merge:true}).catch(()=>{});
+  try{c.unIce&&c.unIce()}catch(e){}try{c.local&&c.local.getTracks().forEach(t=>t.stop())}catch(e){}try{c.pc&&c.pc.close()}catch(e){}
+  $('callRemote').srcObject=null;$('callAudio').srcObject=null;$('callLocal').srcObject=null;$('callTap').hidden=true;
+  if(msg){c.state='ended';c.msg=msg;call=c;callUI();setTimeout(()=>{if(call===c){call=null;callUI()}},2600)}else{call=null;callUI()}}
+function onCallDoc(d){if(!d||!me)return;
+  if(call&&d.id===call.id){
+    if(call.role==='out'&&d.state==='accepted'&&d.answer&&call.pc&&!call.pc.currentRemoteDescription){clearTimeout(ringT);toneStop();call.state='connecting';callUI();call.pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(flushIce).catch(()=>{})}
+    if(d.state==='declined'&&call.role==='out')endCall(true,`${call.peer} can’t talk right now`);
+    if(d.state==='ended'||d.state==='missed'&&call.role==='in')endCall(true,call.state==='live'?'Call ended':'Missed call');
+    return}
+  if(!call&&d.state==='ringing'&&d.to===me&&NAMES.includes(d.from)&&Date.now()-(+d.at||0)<50000){
+    call={id:d.id,type:d.type==='video'?'video':'audio',peer:d.from,role:'in',state:'ringing-in',offer:d.offer};tone('in');callUI();
+    setTimeout(()=>{if(call&&call.id===d.id&&call.state==='ringing-in')endCall(true,'Missed call')},Math.max(1000,50000-(Date.now()-d.at)))}}
+$('callBtns').addEventListener('click',async e=>{const b=e.target.closest('[data-cb]');if(!b||!call)return;const k=b.dataset.cb;
+  if(k==='accept')acceptCall();if(k==='decline')declineCall();if(k==='end')endCall(false,'Call ended');
+  if(k==='mute'&&call.local){call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);callUI()}
+  if(k==='cam'&&call.local){call.camOff=!call.camOff;call.local.getVideoTracks().forEach(t=>t.enabled=!call.camOff);callUI()}
+  if(k==='flip'&&call.local&&call.pc){call.face=call.face==='environment'?'user':'environment';try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.face}});const nt=s.getVideoTracks()[0];
+    const snd=call.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);call.local.getVideoTracks().forEach(t=>{t.stop();call.local.removeTrack(t)});call.local.addTrack(nt);$('callLocal').srcObject=call.local;$('callLocal').style.transform=call.face==='user'?'scaleX(-1)':''}catch(err){}}});
+$('callTap').onclick=()=>{$('callTap').hidden=true;$('callRemote').play().catch(()=>{});$('callAudio').play().catch(()=>{})};
+
+/* ---------- watch together (synced YouTube) + watchlist ---------- */
+let wl=[],wnow=null,yt=null,ytReady=false,ytVid='',wIgnore=0,wSeq=0;
+const ytId=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u)?u:''};
+function loadYT(){if(window.YT&&window.YT.Player){ytReady=true;return Promise.resolve()}return new Promise(res=>{const p=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{ytReady=true;p&&p();res()};if(!document.getElementById('ytApi')){const s=document.createElement('script');s.id='ytApi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}})}
+function renderWatch(){const el=$('watchBox');if(!el)return;const P=partner()||'your love';
+  const todo=wl.filter(x=>x.status!=='done').sort((a,b)=>a.at-b.at),done=wl.filter(x=>x.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  $('wlTodo').innerHTML=todo.length?todo.map(x=>`<li><span>${esc(x.title)}<small>Added by ${esc(x.by||'')}</small></span><button class="pink" data-wdone="${esc(x.id)}">✓ Watched</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">✕</button></li>`).join(''):`<li class="wlEmpty">Nothing here yet. Add a movie or series you both want to see.</li>`;
+  $('wlDone').innerHTML=done.length?done.map(x=>`<li><span>${esc(x.title)}<small>Watched ${x.doneAt?esc(fmtShort(new Date(x.doneAt))):''}</small></span><button class="ghost" data-wback="${esc(x.id)}" aria-label="Move ${esc(x.title)} back to yet to watch">↩</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">✕</button></li>`).join(''):`<li class="wlEmpty">Movies you finish will show up here.</li>`;
+  $('wlTodoN').textContent=todo.length;$('wlDoneN').textContent=done.length;
+  const w=wnow&&wnow.vid?wnow:null;$('wNow').textContent=w?`${w.by===me?'You':w.by} started ${w.title?`“${w.title}”`:'a video'} ${ago(w.at0||w.at)}`:`Paste a YouTube link and you’ll both watch it at the same time.`;
+  $('wInvite').hidden=!w;$('wStop').hidden=!w;$('ytWrap').hidden=!w;if(w&&!$('v-play').hidden&&!$('g-watch').hidden)ensurePlayer(w)}
+async function ensurePlayer(w){await loadYT();if(!w||!w.vid)return;
+  if(!yt){ytVid=w.vid;yt=new YT.Player('ytPlayer',{videoId:w.vid,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>applyWatch(),onStateChange:onYtState}});return}
+  if(ytVid!==w.vid){ytVid=w.vid;wIgnore=Date.now()+1500;yt.loadVideoById(w.vid,w.t||0);if(w.state!=='playing')setTimeout(()=>{try{yt.pauseVideo()}catch(e){}},700)}else applyWatch()}
+function applyWatch(){if(!yt||!wnow||!yt.getPlayerState||wnow.by===me&&wnow.seq<=wSeq)return;const w=wnow,target=(w.t||0)+(w.state==='playing'?(Date.now()-w.at)/1000:0),cur=yt.getCurrentTime?yt.getCurrentTime():0;
+  wIgnore=Date.now()+1200;if(Math.abs(cur-target)>1.5)yt.seekTo(target,true);const st=yt.getPlayerState();if(w.state==='playing'&&st!==1)yt.playVideo();if(w.state!=='playing'&&st===1)yt.pauseVideo()}
+function onYtState(e){if(Date.now()<wIgnore||!db||!me||!wnow)return;const s=e.data;if(s!==1&&s!==2)return;const t=yt.getCurrentTime();let title='';try{title=(yt.getVideoData()||{}).title||''}catch(x){}
+  wSeq=(+wnow.seq||0)+1;wnow={...wnow,state:s===1?'playing':'paused',t,at:Date.now(),by:me,seq:wSeq,title:wnow.title||title};db.doc('watch/now').set(wnow).catch(()=>{})}
+$('wGo').onclick=async()=>{const id=ytId($('wUrl').value);if(!id){banner('Paste a YouTube link, like youtube.com/watch?v=…');return}if(!need()||!needMe())return;
+  wSeq=(+(wnow&&wnow.seq)||0)+1;wnow={vid:id,state:'paused',t:0,at:Date.now(),at0:Date.now(),by:me,seq:wSeq,title:''};$('wUrl').value='';try{await db.doc('watch/now').set(wnow)}catch(e){}renderWatch();
+  setTimeout(()=>{try{const t=(yt&&yt.getVideoData&&yt.getVideoData().title)||'';if(t&&wnow&&wnow.vid===id){wnow.title=t;db.doc('watch/now').set({title:t},{merge:true}).catch(()=>{})}}catch(e){}},3000)};
+$('wInvite').onclick=()=>{if(!wnow)return;if(window.olwNotify)try{window.olwNotify('watch',`🎬 ${me} wants to watch ${wnow.title?`“${wnow.title}”`:'something'} with you. Open Play → Watch together`,'#play')}catch(e){}banner(`Invite sent to ${partner()} 🍿`)};
+$('wStop').onclick=()=>{if(!db)return;ask('Stop watching for both of you?',async()=>{try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}wnow=null;await db.doc('watch/now').set({vid:'',at:Date.now(),by:me}).catch(()=>{});renderWatch()})};
+$('wlAdd').onclick=async()=>{const t=$('wlText').value.trim().slice(0,120);if(!t||!need()||!needMe())return;$('wlText').value='';const id=newId('w');wl.push({id,title:t,status:'todo',by:me,at:Date.now()});renderWatch();try{await db.doc('watchlist/'+id).set({title:t,status:'todo',by:me,at:Date.now()})}catch(e){status('Couldn’t save that.')}};
+$('wlText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('wlAdd').click()}});
+$('watchBox').addEventListener('click',async e=>{const d=e.target.closest('[data-wdone],[data-wback],[data-wdel]');if(!d||!db)return;
+  const id=d.dataset.wdone||d.dataset.wback||d.dataset.wdel,x=wl.find(w=>w.id===id);if(!x)return;const{id:_,...rest}=x;
+  if(d.dataset.wdone){Object.assign(x,{status:'done',doneAt:Date.now()});renderWatch();floatHearts(5);await db.doc('watchlist/'+id).set({...rest,status:'done',doneAt:Date.now(),doneBy:me}).catch(()=>{})}
+  if(d.dataset.wback){Object.assign(x,{status:'todo',doneAt:0});renderWatch();await db.doc('watchlist/'+id).set({...rest,status:'todo',doneAt:0}).catch(()=>{})}
+  if(d.dataset.wdel)ask(`Remove “${x.title}”?`,async()=>{wl=wl.filter(w=>w.id!==id);renderWatch();await db.doc('watchlist/'+id).delete().catch(()=>{})})});
+
+/* ---------- 365 reasons ---------- */
+let reasons=[];
+function renderReasons(){const P=partner()||'them',t=ymd(todayD());
+  const mineW=reasons.filter(r=>r.from===me),forMe=reasons.filter(r=>me&&r.to===me),waiting=mineW.filter(r=>!r.shownOn).length;
+  if($('rsCount'))$('rsCount').textContent=me?`You’ve written ${mineW.length} reason${mineW.length===1?'':'s'} for ${P}${mineW.length?` · ${waiting} still waiting to be revealed`:''}`:'';
+  let today=forMe.find(r=>r.shownOn===t);
+  if(!today&&me&&db){const next=forMe.filter(r=>!r.shownOn).sort((a,b)=>a.at-b.at)[0];if(next){next.shownOn=t;today=next;const{id,...rest}=next;db.doc('reasons/'+id).set(rest).catch(()=>{})}}
+  const card=$('reasonToday');if(card){card.hidden=!me||!forMe.length;if(today)card.innerHTML=`<h3 style="margin:0">💌 Today’s reason ${esc(today.from)} loves you</h3><p class="rq">“${esc(today.text)}”</p><button class="ghost" data-goto-reasons style="min-height:40px">See all reasons</button>`;
+    else if(forMe.length)card.innerHTML=`<h3 style="margin:0">💌 Reasons ${esc(P)} loves you</h3><p class="muted" style="margin:6px 0">You’ve seen them all so far. ${esc(P)} can add more any time 💜</p><button class="ghost" data-goto-reasons style="min-height:40px">See all reasons</button>`}
+  const past=forMe.filter(r=>r.shownOn).sort((a,b)=>b.shownOn.localeCompare(a.shownOn));
+  if($('rsPast'))$('rsPast').innerHTML=past.length?past.map(r=>`<li><span>${esc(r.text)}<small>${esc(fmtShort(parseYmd(r.shownOn)))}</small></span></li>`).join(''):`<li class="wlEmpty">Reasons ${esc(P)} writes for you will appear here, one each morning.</li>`}
+$('rsAdd').onclick=async()=>{const t=$('rsText').value.trim().slice(0,300);if(!t||!need()||!needMe())return;$('rsText').value='';const id=newId('r'),r={from:me,to:partner(),text:t,at:Date.now()};reasons.push({id,...r});renderReasons();
+  try{await db.doc('reasons/'+id).set(r);banner('Saved. It’ll be revealed on a morning soon 💌')}catch(e){status('Couldn’t save that.')}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-goto-reasons]')){location.hash='#notes';setTimeout(()=>{const c=$('rsCard');c&&c.scrollIntoView({block:'start',behavior:'smooth'})},300)}});
+
+/* ---------- make-up button & "need a little space" ---------- */
+let hugs={},spaces={},hugSeen=+localGet('olw-hug')||0;
+function renderMakeup(){if(!$('mkBox'))return;const P=partner()||'them',myS=spaces[me],theirS=me&&spaces[partner()];
+  $('mkSpace').textContent=myS&&myS.on?'☀️ I’m okay now':'🌙 I need a little space';
+  const ban=$('spaceBan');ban.hidden=!(theirS&&theirS.on);if(theirS&&theirS.on)ban.textContent=`🌙 ${P} needs a little space right now (since ${ago(theirS.at)}). Give ${P==='Nigel'?'him':'her'} a moment 💜`;
+  $('mkMine').hidden=!(myS&&myS.on);
+  const cn=$('chatSpace');if(cn){cn.hidden=!(theirS&&theirS.on);cn.textContent=`🌙 ${P} needs a little space right now`}}
+function showHug(from,back){$('hugH').textContent=back?`${from} hugged you back 🤗`:`${from} is sorry 🙏`;$('hugP').textContent=back?'All good between you two 💜':`and sends you the biggest hug`;
+  $('hugBtns').innerHTML=back?`<button data-hug="close">💜</button>`:`<button data-hug="back">Hug back 🤗</button><button class="g" data-hug="close">Close</button>`;$('hugLayer').hidden=false;vib([60,80,60,80,200]);floatHearts(10)}
+$('hugBtns').addEventListener('click',async e=>{const b=e.target.closest('[data-hug]');if(!b)return;$('hugLayer').hidden=true;
+  if(b.dataset.hug==='back'&&db&&me){try{await db.doc('hugs/'+me).set({to:partner(),at:Date.now(),back:true})}catch(x){}if(window.olwNotify)try{window.olwNotify('hug',`🤗 ${me} hugged you back`,'#home')}catch(x){}banner('Hug sent 🤗')}});
+$('mkSorry').onclick=async()=>{if(!need()||!needMe())return;try{await db.doc('hugs/'+me).set({to:partner(),at:Date.now(),back:false});floatHearts(6);banner(`${partner()} will get your hug 🤗`);
+  if(window.olwNotify)window.olwNotify('hug',`🙏 ${me} is sorry and sends you a big hug 🤗`,'#home')}catch(e){status('Couldn’t send it. Check your connection.')}};
+$('mkSpace').onclick=async()=>{if(!need()||!needMe())return;const on=!(spaces[me]&&spaces[me].on);spaces[me]={on,at:Date.now()};renderMakeup();
+  try{await db.doc('space/'+me).set({on,at:Date.now()});if(window.olwNotify)window.olwNotify('space',on?`🌙 ${me} needs a little space right now`:`☀️ ${me} is okay now 💜`,'#home')}catch(e){}};
+
+/* ---------- Our year, wrapped ---------- */
+const wrapYear=()=>{const d=new Date();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear()};
+const wrapOn=()=>{const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return m===12&&dd>=26||m===1&&dd<=15};
+function wrapStats(){const Y=wrapYear(),y0=new Date(Y,0,1).getTime(),y1=new Date(Y+1,0,1).getTime(),inY=t=>t>=y0&&t<y1,N=['Stesyl','Nigel'];
+  const msgs=chat.filter(m=>inY(m.at)&&!m.deleted),by={Stesyl:0,Nigel:0};msgs.forEach(m=>by[m.from]=(by[m.from]||0)+1);
+  const emo={};msgs.forEach(m=>{(String(m.text).match(/\p{Extended_Pictographic}/gu)||[]).forEach(e=>{if(e!=='📷'&&e!=='🎤')emo[e]=(emo[e]||0)+1})});const topE=Object.entries(emo).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+  const days={};msgs.forEach(m=>{const k=ymd(new Date(m.at));days[k]=(days[k]||0)+1});const busy=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];
+  const voice=msgs.filter(m=>m.voice).length,pics=msgs.filter(m=>m.img).length;
+  const nY=notes.filter(n=>inY(+n.created||0)),nBy={Stesyl:0,Nigel:0};nY.forEach(n=>nBy[n.from]=(nBy[n.from]||0)+1);
+  const ph=photos.filter(p=>String(p.date||'').startsWith(String(Y))).length;
+  const games=[...tttRes,...drRes,...ccRes,...chRes].filter(g=>inY(+g.at||0)),gw={Stesyl:0,Nigel:0};let draws=0;games.forEach(g=>g.winner==='draw'?draws++:gw[g.winner]!=null&&gw[g.winner]++);
+  const hearts={};for(const n of N)hearts[n]=(pingDocs[n]&&pingDocs[n].count)||0;
+  const dq=daily.filter(x=>String(x.date).startsWith(String(Y))).length,bk=bucket.filter(b=>b.done).length;
+  const start=new Date(2025,2,13).getTime(),endT=Math.min(Date.now(),y1-1),daysTog=Math.floor((endT-start)/864e5);
+  return {Y,msgs:msgs.length,by,topE,busy,voice,pics,notes:nY.length,nBy,ph,games:games.length,gw,draws,hearts,dq,bk,daysTog,songs:songs.length,firsts:firsts.length}}
+const WBG=['linear-gradient(160deg,#5b3c99,#2a1840)','linear-gradient(160deg,#e2557f,#7a1d4a)','linear-gradient(160deg,#1f7a4d,#0b3a24)','linear-gradient(160deg,#c9932a,#6b4a10)','linear-gradient(160deg,#3a6ad6,#1a2d66)','linear-gradient(160deg,#8a5cc9,#e2557f)','linear-gradient(160deg,#111,#3a2a55)'];
+let wrapI=0,wrapT=null,wrapSlides=[];
+function wrapBuild(){const s=wrapStats(),P=s.by,lead=(a,b)=>a===b?'It’s a tie 😄':a>b?'Stesyl':'Nigel',W=[];
+  W.push(`<div class="k">Our little world</div><h2>${s.Y}, wrapped 🎁</h2><p>A look back at your year together, Stesyl &amp; Nigel.</p><p style="opacity:.8">Tap to continue →</p>`);
+  W.push(`<div class="k">Together</div><div class="num" data-count="${s.daysTog}">0</div><h2>days of us</h2><p>Since 13 March 2025, and still counting 💜</p>`);
+  if(s.msgs)W.push(`<div class="k">Chat</div><div class="num" data-count="${s.msgs}">0</div><h2>messages this year</h2><div class="vs"><div><b>${P.Stesyl}</b>from Stesyl</div><div><b>${P.Nigel}</b>from Nigel</div></div><p>${P.Stesyl===P.Nigel?'Perfectly balanced 😄':`${lead(P.Stesyl,P.Nigel)} was the chattiest 😄`}</p>`);
+  if(s.topE.length)W.push(`<div class="k">Your emoji</div><div class="emo">${s.topE.join(' ')}</div><h2>Your most-used emoji</h2><p>That says a lot about you two 😏</p>`);
+  if(s.busy)W.push(`<div class="k">Chattiest day</div><h2>${esc(fmtLong(parseYmd(s.busy[0])))}</h2><p>You sent each other <b>${s.busy[1]}</b> messages that day. Something special happened 👀</p>`);
+  if(s.voice||s.pics)W.push(`<div class="k">Voices &amp; pictures</div><div class="vs"><div><b>${s.voice}</b>voice notes 🎤</div><div><b>${s.pics}</b>photos in chat 📷</div></div><p>Hearing each other is the best 💜</p>`);
+  W.push(`<div class="k">Notes jar</div><div class="num" data-count="${s.notes}">0</div><h2>little notes</h2><div class="vs"><div><b>${s.nBy.Stesyl}</b>from Stesyl</div><div><b>${s.nBy.Nigel}</b>from Nigel</div></div>`);
+  if(s.ph)W.push(`<div class="k">Memories</div><div class="num" data-count="${s.ph}">0</div><h2>photos saved</h2><p>Every one of them a little piece of your story 📸</p>`);
+  if(s.games)W.push(`<div class="k">Game night</div><div class="num" data-count="${s.games}">0</div><h2>games played</h2><div class="vs"><div><b>${s.gw.Stesyl}</b>Stesyl wins</div><div><b>${s.gw.Nigel}</b>Nigel wins</div></div><p>🏆 Champion of ${s.Y}: <b>${lead(s.gw.Stesyl,s.gw.Nigel)}</b>${s.draws?` · ${s.draws} draws`:''}</p>`);
+  W.push(`<div class="k">Hearts</div><div class="vs"><div><b>${s.hearts.Stesyl}</b>hearts from Stesyl 💜</div><div><b>${s.hearts.Nigel}</b>hearts from Nigel 💚</div></div><p>So much thinking of each other.</p>`);
+  if(s.dq||s.bk||s.songs||s.firsts)W.push(`<div class="k">And also…</div>${s.dq?`<p>💬 <b>${s.dq}</b> daily questions answered</p>`:''}${s.bk?`<p>✅ <b>${s.bk}</b> bucket-list dreams done</p>`:''}${s.songs?`<p>🎵 <b>${s.songs}</b> songs in your playlist</p>`:''}${s.firsts?`<p>✨ <b>${s.firsts}</b> firsts remembered</p>`:''}`);
+  W.push(`<div class="k">Here’s to ${s.Y+1}</div><h2>More laughs, more adventures, more us 💜</h2><p>Thank you for a beautiful ${s.Y}, Stesyl &amp; Nigel.</p><p style="font-size:44px;margin-top:10px">🥂✨</p>`);
+  wrapSlides=W}
+function wrapShow(i){wrapI=Math.max(0,Math.min(wrapSlides.length-1,i));const st=$('wrapStage');
+  let fl='';for(let k=0;k<7;k++)fl+=`<span class="fl" style="left:${(k*14+5)%100}%;animation-delay:-${k*1.3}s">${['💜','✨','💚','🎉','⭐','💕','🥂'][k]}</span>`;
+  st.innerHTML=`<div class="slide" style="background:${WBG[wrapI%WBG.length]}">${fl}${wrapSlides[wrapI]}</div>`;
+  $('wrapBars').innerHTML=wrapSlides.map((_,k)=>`<i><b style="width:${k<wrapI?100:0}%"></b></i>`).join('');
+  const bar=$('wrapBars').children[wrapI].firstChild;requestAnimationFrame(()=>{bar.style.transition='width 6s linear';bar.style.width='100%'});
+  st.querySelectorAll('[data-count]').forEach(n=>{const to=+n.dataset.count,t0=performance.now();const tick=t=>{const p=Math.min(1,(t-t0)/1200);n.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+  clearTimeout(wrapT);wrapT=setTimeout(()=>{if(wrapI<wrapSlides.length-1)wrapShow(wrapI+1)},6000)}
+function openWrap(){wrapBuild();$('wrapLayer').hidden=false;wrapShow(0);try{localSet('olw-wrap-'+wrapYear(),'1')}catch(e){}renderWrapCard()}
+$('wrapX').onclick=e=>{e.stopPropagation();clearTimeout(wrapT);$('wrapLayer').hidden=true};
+$('wrapLayer').addEventListener('click',e=>{if(e.target.closest('#wrapX'))return;const x=e.clientX/window.innerWidth;if(x<.3)wrapShow(wrapI-1);else if(wrapI<wrapSlides.length-1)wrapShow(wrapI+1);else{clearTimeout(wrapT);$('wrapLayer').hidden=true}});
+function renderWrapCard(){const c=$('wrapCard');if(!c)return;c.hidden=!wrapOn();const Y=wrapYear(),seen=localGet('olw-wrap-'+Y);c.innerHTML=`<span class="ei" aria-hidden="true">🎁</span><span><b>Our ${Y}, wrapped</b><small>${seen?'Watch it again':'Your year together in a little story. Tap to watch'}</small></span>`}
+$('wrapCard').onclick=openWrap;if($('wrapAgain'))$('wrapAgain').onclick=()=>{close('themeSheet');openWrap()};
+
+/* ---------- chat buttons ---------- */
+$('attachBtn').onclick=camStart;$('callA').onclick=()=>startCall('audio');$('callV').onclick=()=>startCall('video');
+$('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]');if(o){e.stopImmediatePropagation();openOnce(o.dataset.once);return}
+  const im=e.target.closest('[data-img]');if(im){e.stopImmediatePropagation();const d=imgCache[im.dataset.img];if(d)openViewer(d,'')}},true);
+
+/* ---------- start ---------- */
+function startF2(sub){
+  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.urls){const t={urls:d.urls};if(d.username){t.username=d.username;t.credential=d.credential}iceCfg={iceServers:[...iceCfg.iceServers.filter(x=>!x.username),t]}}},()=>{});
+  db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});
+  sub('watchlist',l=>{wl=l.filter(x=>x.title);renderWatch()});
+  db.doc('watch/now').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d||!d.vid){wnow=null;try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}renderWatch();return}
+    if(wnow&&d.by===me&&(+d.seq||0)<=wSeq&&d.vid===wnow.vid){wnow={...wnow,title:d.title||wnow.title};renderWatch();return}wnow=d;renderWatch()},()=>{});
+  sub('reasons',l=>{reasons=l.filter(r=>r.text&&NAMES.includes(r.from));renderReasons()});
+  sub('hugs',l=>{for(const h of l){hugs[h.id]=h;if(me&&h.to===me&&h.id!==me&&+h.at>hugSeen&&Date.now()-h.at<3*864e5){hugSeen=+h.at;localSet('olw-hug',String(hugSeen));showHug(h.id,!!h.back)}}});
+  sub('space',l=>{spaces={};for(const x of l)if(NAMES.includes(x.id))spaces[x.id]={on:!!x.on,at:+x.at||0};renderMakeup()});
+  renderWrapCard();renderMakeup();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderReasons();renderWrapCard()}});
+}
+/*F2JS-END*/

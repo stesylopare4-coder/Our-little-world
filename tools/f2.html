@@ -1,0 +1,26 @@
+<!--F2LAYERS-->
+<input type="file" id="cGal" accept="image/*" hidden>
+<div class="layer" id="camLayer" hidden role="dialog" aria-modal="true" aria-label="Camera">
+  <div class="lTop"><button class="lBtn" id="camClose" aria-label="Close camera">✕</button><span id="camMsg"></span><button class="lBtn" id="camFlip" aria-label="Switch camera"><svg class="ic" viewBox="0 0 24 24"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/><path d="M14 9v2h-2M10 17v-2h2"/></svg></button></div>
+  <div class="lMid"><video id="camVid" playsinline muted autoplay></video></div>
+  <div class="lBot"><button class="lBtn" id="camGal">🖼️ Gallery</button><button class="shutter" id="camShot" aria-label="Take photo"></button><span style="width:96px"></span></div>
+</div>
+<div class="layer" id="prevLayer" hidden role="dialog" aria-modal="true" aria-label="Send photo">
+  <div class="lTop"><button class="lBtn" id="prevBack" aria-label="Cancel">✕</button><b>Send to <span id="prevTo"></span></b><span style="width:46px"></span></div>
+  <div class="lMid"><img id="prevImg" alt="Photo to send"></div>
+  <div class="lBot"><button class="onceTog" id="prevOnce" aria-pressed="false"><span aria-hidden="true">①</span> View once</button><button class="lBtn" id="prevSend" style="background:var(--acc);min-width:120px">Send ➤</button></div>
+</div>
+<div class="layer" id="viewLayer" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="lTop"><button class="lBtn" id="viewClose" aria-label="Close">✕</button><span id="viewInfo"></span><span style="width:46px"></span></div>
+  <div class="lMid"><img id="viewImg" alt="Photo"></div>
+</div>
+<div class="layer" id="callLayer" hidden role="dialog" aria-modal="true" aria-labelledby="callWho">
+  <video class="remote" id="callRemote" playsinline autoplay hidden></video><audio id="callAudio" autoplay></audio>
+  <video class="local" id="callLocal" playsinline autoplay muted hidden></video>
+  <div class="cwho"><div class="big" id="callAv">N</div><h2 id="callWho">Nigel</h2><div class="cst" id="callSt" aria-live="polite">Calling…</div></div>
+  <button class="lBtn tap" id="callTap" hidden>🔊 Tap to hear</button>
+  <div class="cbtns" id="callBtns"></div>
+</div>
+<div id="hugLayer" hidden role="dialog" aria-modal="true" aria-labelledby="hugH"><div><div class="hug" aria-hidden="true">🤗</div><h2 id="hugH"></h2><p id="hugP" style="font-size:18px;margin:0 0 10px"></p><div id="hugBtns"></div></div></div>
+<div id="wrapLayer" hidden role="dialog" aria-modal="true" aria-label="Our year wrapped"><div class="bars" id="wrapBars"></div><button class="wx" id="wrapX" aria-label="Close">✕</button><div id="wrapStage"></div></div>
+<!--F2LAYERS-END-->

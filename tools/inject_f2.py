@@ -1,0 +1,80 @@
+"""Insert the f2 features into the app source. Safe to run again: it replaces earlier insertions."""
+import re, sys, pathlib
+T = pathlib.Path(__file__).parent
+p = pathlib.Path(sys.argv[1]); s = p.read_text()
+
+def strip(s, a, b):
+    return re.sub(re.escape(a) + r'.*?' + re.escape(b) + r'\n?', '', s, flags=re.S)
+
+for a, b in [('/*F2CSS*/', '/*F2CSS-END*/'), ('<!--F2LAYERS-->', '<!--F2LAYERS-END-->'), ('/*F2JS*/', '/*F2JS-END*/'),
+             ('<!--F2HOME-->', '<!--F2HOME-END-->'), ('<!--F2NOTES-->', '<!--F2NOTES-END-->'), ('<!--F2PLAY-->', '<!--F2PLAY-END-->'),
+             ('<!--F2TAB-->', '<!--F2TAB-END-->'), ('<!--F2HOME2-->', '<!--F2HOME2-END-->')]:
+    s = strip(s, a, b)
+
+def ins_before(anchor, text):
+    global s
+    assert s.count(anchor) == 1, anchor
+    s = s.replace(anchor, text + anchor)
+
+def ins_after(anchor, text):
+    global s
+    assert s.count(anchor) == 1, anchor
+    s = s.replace(anchor, anchor + text)
+
+css = (T / 'f2.css').read_text()
+ins_before('</style>\n<button id="msgToast"', css)
+ins_before('<div class="sheet" id="msgMenu" hidden', (T / 'f2.html').read_text())
+ins_before('/* ================= EXPORT FOR THE NEW APP ================= */', (T / 'f2.js').read_text())
+
+home = '''<!--F2HOME-->
+  <div class="spaceBan" id="spaceBan" hidden></div>
+  <button type="button" class="wrapCard" id="wrapCard" hidden></button>
+<!--F2HOME-END-->
+'''
+ins_after('<button type="button" class="envAlert" id="envAlert" hidden></button>\n', home)
+m=re.search(r'(<section class="view" id="v-home">.*?</header>\n)',s,re.S);assert m
+s=s[:m.end()]+'<!--F2HOME2-->\n  <div class="card reasonCard" id="reasonToday" hidden></div>\n<!--F2HOME2-END-->\n'+s[m.end():]
+
+notes = '''<!--F2NOTES-->
+  <div class="card" id="rsCard">
+    <h3>💌 365 reasons</h3>
+    <p class="muted" style="margin-top:0">Write reasons you love each other. One is revealed to the other each morning.</p>
+    <textarea id="rsText" maxlength="300" placeholder="One reason I love you…" style="min-height:80px"></textarea>
+    <div class="row"><button class="pink" id="rsAdd">Add reason 💌</button></div>
+    <p class="hint" id="rsCount"></p>
+    <details><summary>Reasons I’ve received</summary><ul class="wl" id="rsPast"></ul></details>
+  </div>
+  <div class="card" id="mkBox">
+    <h3>🙏 Making up</h3>
+    <p class="muted" style="margin-top:0">After a disagreement, send a hug, or let your love know you need a little time.</p>
+    <div class="mkRow"><button class="pink" id="mkSorry">🙏 I’m sorry</button><button class="ghost" id="mkSpace">🌙 I need a little space</button></div>
+    <p class="hint" id="mkMine" hidden>You’re having a little break. Tap ☀️ when you’re ready, and your love will know.</p>
+  </div>
+<!--F2NOTES-END-->
+'''
+m = re.search(r'<section class="view" id="v-notes" hidden>\n', s); assert m
+s = s[:m.end()] + notes + s[m.end():]
+
+tab = '<!--F2TAB-->\n    <button role="tab" data-g="watch" aria-selected="false">Watch together</button>\n<!--F2TAB-END-->\n'
+ins_before('    <button role="tab" data-g="spin" aria-selected="false">Date spinner</button>', tab)
+play = '''<!--F2PLAY-->
+  <div class="game card" id="g-watch" hidden>
+    <h3>Watch together 🍿</h3>
+    <div id="watchBox">
+      <p class="hint" id="wNow" style="margin-top:0"></p>
+      <div class="row" style="margin-top:0"><input id="wUrl" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" style="flex:1"><button class="pink" id="wGo">Play</button></div>
+      <div id="ytWrap" hidden><div class="ytBox"><div id="ytPlayer"></div></div>
+        <div class="row" style="margin-top:0"><button class="ghost" id="wInvite">📣 Invite to watch</button><button class="x" id="wStop">Stop</button></div>
+        <p class="hint">Play, pause or skip and it happens on both phones.</p></div>
+      <h3 style="font-size:20px;margin:18px 0 4px">🎬 Yet to watch (<span id="wlTodoN">0</span>)</h3>
+      <div class="row" style="margin-top:0"><input id="wlText" maxlength="120" placeholder="Add a movie or series…" aria-label="Movie or series to watch" style="flex:1"><button class="pink" id="wlAdd">Add</button></div>
+      <ul class="wl" id="wlTodo"></ul>
+      <h3 style="font-size:20px;margin:18px 0 4px">✅ Already watched (<span id="wlDoneN">0</span>)</h3>
+      <ul class="wl" id="wlDone"></ul>
+    </div>
+  </div>
+<!--F2PLAY-END-->
+'''
+ins_before('  <div class="game card" id="g-spin" hidden>', play)
+p.write_text(s)
+print('ok')

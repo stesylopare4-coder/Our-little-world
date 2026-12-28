@@ -78,9 +78,9 @@ play = '''<!--F2PLAY-->
 ins_before('  <div class="game card" id="g-spin" hidden>', play)
 turn = '''<!--F2TURN-->
   <details style="margin-top:12px"><summary>📞 Call connection</summary>
-    <p class="hint">Free relay that helps calls connect on mobile data. Sign up at metered.ca (Open Relay), then paste your app name and API key here. It's saved for both phones.</p>
-    <label for="turnApp">App name</label><input id="turnApp" placeholder="e.g. ourlittleworld" autocomplete="off">
-    <label for="turnKey">API key</label><input id="turnKey" placeholder="Paste the key" autocomplete="off">
+    <p class="hint">A free relay that helps calls connect on mobile data. Sign up free at expressturn.com, then copy your TURN username and password from the dashboard here. It's saved for both phones.</p>
+    <label for="turnUser">TURN username</label><input id="turnUser" placeholder="Paste the username" autocomplete="off" autocapitalize="off">
+    <label for="turnPass">TURN password</label><input id="turnPass" type="password" placeholder="Paste the password" autocomplete="off">
     <div class="row"><button class="pink" id="turnSave">Save</button></div>
     <p class="hint" id="turnState"></p>
   </details>

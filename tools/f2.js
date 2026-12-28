@@ -101,15 +101,17 @@ function callLogHtml(x){const c=x.call,mine=x.from===me,kind=c.type==='video'?'v
     :(c.st==='done'?`${K} call · ${fmtDur(c.dur)}`:c.st==='declined'?`You declined a ${kind} call`:`Missed ${kind} call`);
   const red=!mine&&c.st!=='done'&&c.st!=='declined';
   return `<span class="clog${red?' miss':''}">${c.type==='video'?ICONS.video:ICONS.phone}<span>${esc(t)}</span></span>`}
-async function refreshTurn(force){if(!turnCfg||!turnCfg.key||!turnCfg.app)return;if(!force&&Date.now()-turnAt<30*60e3)return;
+async function refreshTurn(force){if(turnCfg&&turnCfg.user&&turnCfg.pass){const u=turnCfg.user,c=turnCfg.pass,h='relay1.expressturn.com';
+    iceCfg={iceServers:[STUN,{urls:[`turn:${h}:3478?transport=udp`,`turn:${h}:3478?transport=tcp`,`turns:${h}:443?transport=tcp`],username:u,credential:c}]};turnAt=Date.now();turnErr='';renderTurnBox();return}
+  if(!turnCfg||!turnCfg.key||!turnCfg.app)return;if(!force&&Date.now()-turnAt<30*60e3)return;
   try{const app=String(turnCfg.app).toLowerCase().replace(/^https?:\/\//,'').replace(/\.metered\.live.*$/,'').replace(/[^a-z0-9-]/g,'');
     const r=await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(turnCfg.key)}`,{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);const list=await r.json();if(!Array.isArray(list)||!list.length)throw new Error('empty');
     iceCfg={iceServers:[STUN,...list.filter(x=>x&&x.urls)]};turnAt=Date.now();turnErr=''}catch(e){turnErr=String(e.message||e)}
   renderTurnBox()}
-function renderTurnBox(){const el=$('turnState');if(!el)return;el.textContent=!turnCfg||!turnCfg.key?'Not set up yet: calls may not connect on mobile data.':turnErr?`Saved, but it didn’t work (${turnErr}). Check the app name and key.`:turnAt?'✓ Call relay is working':'Saved. Checking…'}
-if($('turnSave'))$('turnSave').onclick=async()=>{const app=$('turnApp').value.trim(),key=$('turnKey').value.trim();if(!app||!key){banner('Fill in both boxes');return}if(!need())return;
-  try{await db.doc('config/turn').set({app,key,at:Date.now(),by:me});$('turnKey').value='';banner('Saved for both phones ✓')}catch(e){status('Couldn’t save that.')}};
+function renderTurnBox(){const el=$('turnState');if(!el)return;el.textContent=turnCfg&&turnCfg.user?'✓ Saved. Calls will use the relay.':!turnCfg||!turnCfg.key?'Not set up yet: calls may not connect on mobile data.':turnErr?`Saved, but it didn’t work (${turnErr}). Check the app name and key.`:turnAt?'✓ Call relay is working':'Saved. Checking…'}
+if($('turnSave'))$('turnSave').onclick=async()=>{const user=$('turnUser').value.trim(),pass=$('turnPass').value.trim();if(!user||!pass){banner('Fill in both boxes');return}if(!need())return;
+  try{await db.doc('config/turn').set({user,pass,at:Date.now(),by:me});$('turnPass').value='';banner('Saved for both phones ✓')}catch(e){status('Couldn’t save that.')}};
 async function startCall(type){if(call||!need()||!needMe())return;if(!window.RTCPeerConnection){banner('Calls don’t work on this phone');return}
   const NA=NAgo();if(NA&&!NA.version){banner('Please update the app to make calls');return}
   call={id:newId('call'),type,peer:partner(),role:'out',state:'ringing-out'};callUI();await refreshTurn();
@@ -265,7 +267,7 @@ $('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]
 
 /* ---------- f2: subscriptions ---------- */
 function startF2(sub){
-  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;turnCfg=d&&d.key&&d.app?{key:String(d.key),app:String(d.app)}:null;if($('turnApp')&&d&&d.app)$('turnApp').value=d.app;turnAt=0;turnErr='';renderTurnBox();refreshTurn(true)},()=>{});
+  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;turnCfg=d&&d.user&&d.pass?{user:String(d.user),pass:String(d.pass)}:d&&d.key&&d.app?{key:String(d.key),app:String(d.app)}:null;if($('turnUser')&&d&&d.user)$('turnUser').value=d.user;turnAt=0;turnErr='';renderTurnBox();refreshTurn(true)},()=>{});
   db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});
   sub('watchlist',l=>{wl=l.filter(x=>x.title);renderWatch()});
   db.doc('watch/now').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d||!d.vid){wnow=null;try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}renderWatch();return}

@@ -27,7 +27,7 @@ code = rep(code, "  try{await db.doc('chat/'+x.id).set({from:x.from,text:x.text,
 code = code.replace("Sign in to Claude to", "Sign in to")
 code = rep(code, "    if(!me)open('meSheet');\n", "")
 # the first app's export belongs there only; the new app gets Import instead
-e0=code.index("/* ================= EXPORT FOR THE NEW APP ================= */");e1=code.index("/* ---------- start ---------- */")
+e0=code.index("/* ================= EXPORT FOR THE NEW APP ================= */");e1=code.index("/* ---------- start ---------- */",e0)
 code=code[:e0]+code[e1:]
 # tell the other person (their phone shows these even when the app is closed)
 N="window.olwNotify&&window.olwNotify"

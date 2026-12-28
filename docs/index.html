@@ -3501,7 +3501,7 @@ $('attachBtn').onclick=camStart;$('callA').onclick=()=>startCall('audio');$('cal
 $('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]');if(o){e.stopImmediatePropagation();openOnce(o.dataset.once);return}
   const im=e.target.closest('[data-img]');if(im){e.stopImmediatePropagation();const d=imgCache[im.dataset.img];if(d)openViewer(d,'')}},true);
 
-/* ---------- start ---------- */
+/* ---------- f2: subscriptions ---------- */
 function startF2(sub){
   db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.urls){const t={urls:d.urls};if(d.username){t.username=d.username;t.credential=d.credential}iceCfg={iceServers:[...iceCfg.iceServers.filter(x=>!x.username),t]}}},()=>{});
   db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});
@@ -3515,48 +3515,6 @@ function startF2(sub){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderReasons();renderWrapCard()}});
 }
 /*F2JS-END*/
-/* ---------- start ---------- */
-function startF2(sub){
-  db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.urls){const t={urls:d.urls};if(d.username){t.username=d.username;t.credential=d.credential}iceCfg={iceServers:[...iceCfg.iceServers.filter(x=>!x.username),t]}}},()=>{});
-  db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});
-  sub('watchlist',l=>{wl=l.filter(x=>x.title);renderWatch()});
-  db.doc('watch/now').onSnapshot(s=>{const d=s.exists?s.data():null;if(!d||!d.vid){wnow=null;try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}renderWatch();return}
-    if(wnow&&d.by===me&&(+d.seq||0)<=wSeq&&d.vid===wnow.vid){wnow={...wnow,title:d.title||wnow.title};renderWatch();return}wnow=d;renderWatch()},()=>{});
-  sub('reasons',l=>{reasons=l.filter(r=>r.text&&NAMES.includes(r.from));renderReasons()});
-  sub('hugs',l=>{for(const h of l){hugs[h.id]=h;if(me&&h.to===me&&h.id!==me&&+h.at>hugSeen&&Date.now()-h.at<3*864e5){hugSeen=+h.at;localSet('olw-hug',String(hugSeen));showHug(h.id,!!h.back)}}});
-  sub('space',l=>{spaces={};for(const x of l)if(NAMES.includes(x.id))spaces[x.id]={on:!!x.on,at:+x.at||0};renderMakeup()});
-  renderWrapCard();renderMakeup();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderReasons();renderWrapCard()}});
-}
-/*F2JS-END*/
-/* ================= EXPORT FOR THE NEW APP ================= */
-async function getAllOnce(col){return new Promise(res=>{let done=false,u=null;const t=setTimeout(()=>{if(!done){done=true;try{u&&u()}catch(e){}res([])}},12000);
-  u=db.collection(col).onSnapshot(s=>{if(done||(s.metadata&&s.metadata.fromCache&&!s.docs.length))return;done=true;clearTimeout(t);setTimeout(()=>{try{u()}catch(e){}});res(s.docs.map(d=>({...d.data(),id:d.id})))},()=>{if(!done){done=true;clearTimeout(t);res([])}})})}
-async function getDocOnce(path){return new Promise(res=>{let done=false,u=null;const t=setTimeout(()=>{if(!done){done=true;res(null)}},8000);
-  u=db.doc(path).onSnapshot(s=>{if(done)return;done=true;clearTimeout(t);setTimeout(()=>{try{u()}catch(e){}});res(s.exists?{...s.data()}:null)},()=>{if(!done){done=true;clearTimeout(t);res(null)}})})}
-async function blobToSmallDataURL(b){const bmp=await createImageBitmap(b);let max=1400,q=.78,url='';
-  for(let k=0;k<5;k++){const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',q);if(url.length<850000)break;max=Math.round(max*.8);q=Math.max(.5,q-.08)}return url}
-$('expBtn').onclick=async()=>{
-  const st=t=>$('expStatus').textContent=t;if(!db){st('Open this app signed in to Claude first.');return}
-  const dl=await claude.use('downloads');if(!dl){st('Saving files isn’t available here. Try opening this app in Chrome.');return}
-  $('expBtn').disabled=true;
-  try{
-    const out={kind:'our-little-world-backup',v:1,from:me||'',at:Date.now(),cols:{},docs:{},blobs:{},priv:null};
-    const COLS=['photos','notes','places','bucket','trips','quiz','moods','pings','daily','envelopes','firsts','songs','tttwins','draughtswins','unowins','fans','preds','chat','chatread','cycleShare'];
-    for(let i=0;i<COLS.length;i++){st(`Collecting ${COLS[i]}… (${i+1}/${COLS.length})`);out.cols[COLS[i]]=await getAllOnce(COLS[i])}
-    for(const d of ['config/spinner','config/theme']){const x=await getDocOnce(d);if(x)out.docs[d]=x}
-    const ids=new Set();for(const c of ['photos','places','bucket','firsts'])for(const x of out.cols[c]||[])if(x.assetId)ids.add(x.assetId);
-    const th=out.docs['config/theme'];if(th&&th.wall)ids.add(th.wall);
-    let n=0;for(const id of ids){n++;st(`Packing photos… ${n} of ${ids.size}`);try{const r=await fetch(blob(id));if(r.ok)out.blobs[id]=await blobToSmallDataURL(await r.blob())}catch(e){}}
-    if(typeof uid!=='undefined'&&uid){st('Adding your private cycle data…');out.priv={items:await getAllOnce('data/users/'+uid),sym:await getAllOnce('data/users/'+uid+'/lists/sym')}}
-    st('Saving the file…');
-    const data=JSON.stringify(out);
-    await dl.save({filename:'our-little-world-backup.json',data});
-    st(`Done! Saved ${Object.values(out.cols).reduce((a,l)=>a+l.length,0)} items and ${Object.keys(out.blobs).length} photos. Now open the new app → 🎨 Theme → Import.`);
-  }catch(e){st('Couldn’t save the file: '+(e&&e.message||'try again'))}
-  $('expBtn').disabled=false;
-};
-
 /* ---------- start ---------- */
 renderTimeline();renderNotes();renderBucket();renderWheel();renderQuizList();renderWyr();renderFirsts();renderSongs();renderBadges();renderScore();renderTTT();renderDr();renderDrScore();renderCc();renderCcScore();renderCh();renderChScore();applyModes();applyMe();renderCycle();tick();setInterval(tick,1000);route();
 setInterval(()=>{renderMoods();renderPings()},60000);

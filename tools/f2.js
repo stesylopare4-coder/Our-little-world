@@ -228,7 +228,7 @@ $('attachBtn').onclick=camStart;$('callA').onclick=()=>startCall('audio');$('cal
 $('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]');if(o){e.stopImmediatePropagation();openOnce(o.dataset.once);return}
   const im=e.target.closest('[data-img]');if(im){e.stopImmediatePropagation();const d=imgCache[im.dataset.img];if(d)openViewer(d,'')}},true);
 
-/* ---------- start ---------- */
+/* ---------- f2: subscriptions ---------- */
 function startF2(sub){
   db.doc('config/turn').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.urls){const t={urls:d.urls};if(d.username){t.username=d.username;t.credential=d.credential}iceCfg={iceServers:[...iceCfg.iceServers.filter(x=>!x.username),t]}}},()=>{});
   db.doc('calls/current').onSnapshot(s=>{if(s.exists)onCallDoc(s.data())},()=>{});

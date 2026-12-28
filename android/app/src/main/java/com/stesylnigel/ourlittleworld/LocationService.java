@@ -25,8 +25,10 @@ import java.util.Locale;
 
 /** Runs while signed in: delivers messages and game alerts; when sharing is on, also shares location and watches the distance. */
 public class LocationService extends Service implements LocationListener {
-    static final String CH_SVC = "sharing", CH_NEAR = "near", CH_CHAT = "chat", CH_GAME = "games", CH_LOVE = "love";
-    static final int ID_SVC = 1, ID_NEAR = 2, ID_CHAT = 3, ID_GAME = 4;
+    static final String CH_SVC = "sharing", CH_NEAR = "near", CH_CHAT = "chat", CH_GAME = "games", CH_LOVE = "love", CH_CALL = "calls_v1";
+    static final int ID_SVC = 1, ID_NEAR = 2, ID_CHAT = 3, ID_GAME = 4, ID_CALL = 5;
+    static final long CALL_TICK = 10_000L;
+    private String shownCall = "";
     static final long TICK = 45_000L;
 
     private Handler bg;
@@ -65,6 +67,7 @@ public class LocationService extends Service implements LocationListener {
         else { try { if (lm != null) lm.removeUpdates(this); } catch (Exception ignored) { } last = null; }
         bg.removeCallbacksAndMessages(null);
         bg.post(tick);
+        bg.post(callTick);
         return START_STICKY;
     }
 
@@ -171,6 +174,45 @@ public class LocationService extends Service implements LocationListener {
     private float bandEdge(int band) { return band == 4 ? 50 : band == 3 ? 200 : band == 2 ? 1000 : band == 1 ? 5000 : Float.MAX_VALUE / 2; }
 
     /** New things the other person did (messages, games, notes, hearts…) wait in our inbox; show them, then clear them. */
+    /* Rings this phone when the other one calls, even if the app is closed. */
+    private final Runnable callTick = new Runnable() {
+        @Override public void run() {
+            Store st = Store.get(LocationService.this);
+            if (!st.signedIn()) return;
+            try { checkCall(st); } catch (Exception ignored) { }
+            bg.postDelayed(this, CALL_TICK);
+        }
+    };
+
+    private void checkCall(Store st) throws Exception {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (AppActivity.inForeground || st.me().isEmpty()) { if (!shownCall.isEmpty()) { nm.cancel(ID_CALL); shownCall = ""; } return; }
+        JSONObject d = st.getDoc("calls/current");
+        JSONObject f = d == null ? null : d.optJSONObject("fields");
+        if (f == null) return;
+        String state = Store.str(f, "state"), to = Store.str(f, "to"), from = Store.str(f, "from"), id = Store.str(f, "id"), type = Store.str(f, "type");
+        long at = (long) Store.num(f, "at");
+        boolean ringing = "ringing".equals(state) && st.me().equals(to) && System.currentTimeMillis() - at < 45_000L;
+        if (ringing && !id.equals(shownCall)) {
+            shownCall = id;
+            Intent i = new Intent(this, AppActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("open", "#chat");
+            PendingIntent pi = PendingIntent.getActivity(this, 77, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification n = new Notification.Builder(this, CH_CALL)
+                .setSmallIcon(R.drawable.ic_stat).setColor(0xFFE2557F)
+                .setContentTitle(("video".equals(type) ? "🎥 " : "📞 ") + from + " is calling you")
+                .setContentText("Tap to open and answer 💜")
+                .setCategory(Notification.CATEGORY_CALL)
+                .setContentIntent(pi).setFullScreenIntent(pi, true)
+                .setAutoCancel(true).setTimeoutAfter(Math.max(5_000L, 45_000L - (System.currentTimeMillis() - at)))
+                .build();
+            n.flags |= Notification.FLAG_INSISTENT;
+            nm.notify(ID_CALL, n);
+        } else if (!ringing && !shownCall.isEmpty()) {
+            nm.cancel(ID_CALL);
+            shownCall = "";
+        }
+    }
+
     private void checkInbox() {
         Store st = Store.get(this);
         if (st.me().isEmpty()) return;
@@ -217,6 +259,13 @@ public class LocationService extends Service implements LocationListener {
         nm.createNotificationChannel(games);
         NotificationChannel love = new NotificationChannel(CH_LOVE, "Hearts, notes and moods", NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(love);
+        NotificationChannel calls = new NotificationChannel(CH_CALL, "Calls", NotificationManager.IMPORTANCE_HIGH);
+        calls.enableVibration(true);
+        calls.setVibrationPattern(new long[]{0, 600, 400, 600, 400, 600});
+        calls.setSound(android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.olw_ring),
+            new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        nm.createNotificationChannel(calls);
     }
 
     private PendingIntent openApp(String link) {

@@ -38,6 +38,12 @@ public class AppActivity extends Activity {
 
     private WebView web;
     private static AppActivity current;
+    private android.media.MediaPlayer ringer;
+    private void stopRinger() {
+        try { if (ringer != null) { ringer.stop(); ringer.release(); } } catch (Exception ignored) { }
+        ringer = null;
+        try { android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE); if (v != null) v.cancel(); } catch (Exception ignored) { }
+    }
     private String pendingUpdate;
     private volatile boolean updating = false;
     private GeolocationPermissions.Callback geoCallback;
@@ -124,9 +130,10 @@ public class AppActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume(); inForeground = true; current = this;
+        try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(LocationService.ID_CALL); } catch (Exception ignored) { }
         if (pendingUpdate != null && getPackageManager().canRequestPackageInstalls()) { String u = pendingUpdate; pendingUpdate = null; startUpdate(u); }
     }
-    @Override protected void onDestroy() { if (current == this) current = null; super.onDestroy(); }
+    @Override protected void onDestroy() { stopRinger(); if (current == this) current = null; super.onDestroy(); }
 
     private void grantMedia(PermissionRequest r) {
         List<String> ok = new ArrayList<>();
@@ -253,6 +260,23 @@ public class AppActivity extends Activity {
                 } catch (Exception ignored) { }
             });
         }
+        @JavascriptInterface public void ringStart() {
+            runOnUiThread(() -> {
+                try {
+                    if (ringer != null) return;
+                    ringer = new android.media.MediaPlayer();
+                    ringer.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                    ringer.setDataSource(AppActivity.this, android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.olw_ring));
+                    ringer.setLooping(true);
+                    ringer.prepare();
+                    ringer.start();
+                    android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                    if (v != null) v.vibrate(android.os.VibrationEffect.createWaveform(new long[]{0, 600, 400, 600, 1200}, 0));
+                } catch (Exception e) { ringer = null; }
+            });
+        }
+        @JavascriptInterface public void ringStop() { runOnUiThread(AppActivity.this::stopRinger); }
         @JavascriptInterface public void callEnded() {
             runOnUiThread(() -> {
                 try {

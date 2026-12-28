@@ -3315,15 +3315,22 @@ let prevBlob=null;
 function openPreview(blob){prevBlob=blob;const u=URL.createObjectURL(blob);$('prevImg').src=u;$('prevTo').textContent=partner();$('prevOnce').setAttribute('aria-pressed','false');$('prevLayer').hidden=false}
 $('prevBack').onclick=()=>{$('prevLayer').hidden=true;prevBlob=null};
 $('prevOnce').onclick=()=>{const b=$('prevOnce');b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')};
-$('prevSend').onclick=async()=>{if(!prevBlob||!need()||!needMe())return;const once=$('prevOnce').getAttribute('aria-pressed')==='true',b=$('prevSend');b.disabled=true;b.textContent='Sending…';
-  try{let w=0,h=0;try{const bm=await createImageBitmap(prevBlob);const s=Math.min(1,1400/Math.max(bm.width,bm.height));w=Math.round(bm.width*s);h=Math.round(bm.height*s)}catch(e){}
-    const a=await assets.upload(prevBlob);imgCache[a.id]=a.url||'';$('prevLayer').hidden=true;prevBlob=null;
-    await sendChat(once?'📷 View once photo':'📷 Photo',{iid:a.id,w,h,once})}catch(e){status('The photo didn’t send. Check your connection.')}
+async function smallJpeg(blob){let src;try{src=await createImageBitmap(blob)}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)})}
+  const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight;let max=1280,q=.72,url='',w=0,h=0;
+  for(let k=0;k<6;k++){const s=Math.min(1,max/Math.max(W,H));w=Math.round(W*s);h=Math.round(H*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);url=c.toDataURL('image/jpeg',q);if(url.length<420000)break;max=Math.round(max*.82);q=Math.max(.5,q-.06)}
+  return {url,w,h}}
+$('prevSend').onclick=async()=>{if(!prevBlob)return;if(!db){status('Not connected yet. Try again in a moment.');return}if(!me){needMe();return}
+  const once=$('prevOnce').getAttribute('aria-pressed')==='true',b=$('prevSend');b.disabled=true;b.textContent='Sending…';
+  try{const {url,w,h}=await smallJpeg(prevBlob);const iid=newId('b');imgCache[iid]=url;
+    $('prevLayer').hidden=true;prevBlob=null;
+    db.doc('blobs/'+iid).set({d:url,at:Date.now(),by:me}).catch(()=>status('The photo didn’t upload. Check your connection.'));
+    sendChat(once?'📷 View once photo':'📷 Photo',{iid,w,h,once})}
+  catch(e){status('Couldn’t prepare that photo. Try another one.')}
   b.disabled=false;b.textContent='Send ➤'};
 $('cGal').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f){camStop();openPreview(f)}});
 let camStream=null,camFace='environment';
 async function camStart(){if(!need()||!needMe())return;$('camLayer').hidden=false;$('camMsg').textContent='';
-  try{camStop(true);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFace,width:{ideal:1920},height:{ideal:1080}},audio:false});$('camVid').srcObject=camStream;$('camVid').style.transform=camFace==='user'?'scaleX(-1)':''}
+  try{camStop(true);camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFace},width:{ideal:1280},height:{ideal:960}},audio:false});$('camVid').srcObject=camStream;$('camVid').style.transform=camFace==='user'?'scaleX(-1)':''}
   catch(e){$('camMsg').textContent=NAgo()&&!NAgo().version?'Update the app to use the camera':'Allow the camera to take photos';}}
 function camStop(keep){try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null;if(!keep)$('camLayer').hidden=true}
 $('camClose').onclick=()=>camStop();$('camFlip').onclick=()=>{camFace=camFace==='user'?'environment':'user';camStart()};
@@ -3342,10 +3349,10 @@ async function openOnce(id){const x=chat.find(m=>m.id===id);if(!x||!x.img||x.ope
 const STUN={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']};
 const PUBLIC_TURN={urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'};let turnCfg=null,turnAt=0,turnErr='';
 let call=null,iceCfg={iceServers:[STUN,PUBLIC_TURN]},ringT=null,ringCtx=null,ringOsc=null;
-function tone(kind){toneStop();try{ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();const ctx=ringCtx;const beep=()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=kind==='in'?740:440;g.gain.value=0;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime;
+function tone(kind){toneStop();if(kind==='in'){const NA=NAgo();if(NA&&NA.ringStart){try{NA.ringStart();return}catch(e){}}}try{ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();const ctx=ringCtx;const beep=()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=kind==='in'?740:440;g.gain.value=0;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime;
     g.gain.setTargetAtTime(.15,t,.02);g.gain.setTargetAtTime(0,t+(kind==='in'?.35:1),.05);if(kind==='in'){g.gain.setTargetAtTime(.15,t+.5,.02);g.gain.setTargetAtTime(0,t+.85,.05)}o.start(t);o.stop(t+1.4)};
     beep();ringOsc=setInterval(()=>{beep();if(kind==='in')vib([400,200,400])},kind==='in'?2000:3000)}catch(e){}}
-function toneStop(){clearInterval(ringOsc);ringOsc=null}
+function toneStop(){clearInterval(ringOsc);ringOsc=null;const NA=NAgo();try{NA&&NA.ringStop&&NA.ringStop()}catch(e){}}
 function callUI(){const L=$('callLayer');if(!call){L.hidden=true;return}L.hidden=false;const P=call.peer;$('callAv').textContent=P[0];$('callWho').textContent=P;
   L.classList.toggle('vid',call.type==='video');L.classList.toggle('live',call.state==='live');
   $('callSt').textContent=call.state==='ringing-in'?(call.type==='video'?'Incoming video call…':'Incoming voice call…'):call.state==='ringing-out'?(call.ringing?'Ringing…':'Calling…'):call.state==='connecting'?'Connecting…':call.state==='live'?fmtDur((Date.now()-call.t0)/1000):call.msg||'';
@@ -3381,7 +3388,7 @@ async function onNeg(d){if(!call||!call.pc)return;
     await db.doc('calls/current').set({negAns:{seq:d.neg.seq,by:me,answer:{type:a.type,sdp:a.sdp}}},{merge:true})}catch(e){}}
   if(d.negAns&&d.negAns.by!==me&&call.negWait&&d.negAns.seq===call.negWait){call.negWait=0;try{await call.pc.setRemoteDescription(new RTCSessionDescription(d.negAns.answer))}catch(e){}}}
 function logCall(c){if(!c||c.role!=='out'||c.logged||!db||!me)return;c.logged=true;const kind=c.type==='video'?'video':'voice',dur=c.t0?Math.round((Date.now()-c.t0)/1000):0;
-  const st=c.t0?'done':c.failed?'failed':c.declined?'declined':'missed',icon=c.type==='video'?'🎥':'📞';
+  const st=c.t0?'done':(c.failed||c.answered)?'failed':c.declined?'declined':'missed',icon=c.type==='video'?'🎥':'📞';
   const text=st==='done'?`${icon} ${kind==='video'?'Video':'Voice'} call · ${fmtDur(dur)}`:st==='declined'?`📵 Declined ${kind} call`:st==='failed'?`${icon} Call couldn’t connect`:`📵 Missed ${kind} call`;
   const id=newId('c'),x={from:me,text,at:Date.now(),call:{type:c.type==='video'?'video':'audio',st,dur}};chatIn({id,...x});db.doc('chat/'+id).set(x).catch(()=>{})}
 function callLogHtml(x){const c=x.call,mine=x.from===me,kind=c.type==='video'?'video':'voice',K=kind==='video'?'Video':'Voice';
@@ -3411,7 +3418,9 @@ async function startCall(type){if(call||!need()||!needMe())return;if(!window.RTC
   tone('out');callUI();if(window.olwNotify)try{window.olwNotify('call',`${type==='video'?'🎥':'📞'} ${me} is calling you. Open the app to answer`,'#chat')}catch(e){}
   clearTimeout(ringT);ringT=setTimeout(()=>{if(call&&call.state==='ringing-out'){db.doc('calls/current').set({state:'missed'},{merge:true}).catch(()=>{});if(window.olwNotify)try{window.olwNotify('call',`📵 Missed ${type==='video'?'video':'voice'} call from ${me}`,'#chat')}catch(e){}endCall(true,'No answer')}},45000)}
 async function acceptCall(){if(!call||call.state!=='ringing-in')return;toneStop();call.state='connecting';callUI();await refreshTurn();
-  try{call.local=await getMedia(call.type)}catch(e){try{if(call.type==='video'){call.local=await getMedia('audio');call.type='audio'}else throw e}catch(e2){declineCall('Allow the microphone to answer');return}}
+  const cid=call.id;setTimeout(()=>{if(call&&call.id===cid&&call.state==='connecting'){call.failed=true;endCall(false,'Couldn’t connect. The network may be blocking calls.')}},30000);
+  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+  try{call.local=await withTimeout(getMedia(call.type),20000)}catch(e){try{if(call.type==='video'){call.local=await getMedia('audio');call.type='audio'}else throw e}catch(e2){declineCall('Allow the microphone to answer');return}}
   if(call.type==='video'){$('callLocal').srcObject=call.local;$('callLocal').hidden=false}speaker(call.type==='video');
   const pc=call.pc=newPc();call.local.getTracks().forEach(t=>pc.addTrack(t,call.local));listenIce();
   await pc.setRemoteDescription(new RTCSessionDescription(call.offer));flushIce();const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
@@ -3424,11 +3433,11 @@ function endCall(silent,msg){toneStop();clearTimeout(ringT);if(!call)return;cons
   if(msg){c.state='ended';c.msg=msg;call=c;callUI();setTimeout(()=>{if(call===c){call=null;callUI()}},2600)}else{call=null;callUI()}}
 function onCallDoc(d){if(!d||!me)return;
   if(call&&d.id===call.id){
-    if(call.role==='out'&&d.state==='accepted'&&d.answer&&call.pc&&!call.pc.currentRemoteDescription){clearTimeout(ringT);toneStop();call.state='connecting';callUI();call.pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(flushIce).catch(()=>{})}
+    if(call.role==='out'&&d.state==='accepted'&&d.answer&&call.pc&&!call.pc.currentRemoteDescription){clearTimeout(ringT);toneStop();call.answered=true;call.state='connecting';callUI();call.pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(flushIce).catch(()=>{})}
     if(call.role==='out'&&d.ringingAt&&!call.ringing&&call.state==='ringing-out'){call.ringing=true;callUI()}
     onNeg(d);
     if(d.state==='declined'&&call.role==='out'){call.declined=true;endCall(true,`${call.peer} can’t talk right now`)}
-    if(d.state==='ended'||d.state==='missed'&&call.role==='in')endCall(true,call.state==='live'?'Call ended':'Missed call');
+    if(d.state==='ended'||d.state==='missed'&&call.role==='in')endCall(true,call.state==='live'?'Call ended':call.state==='connecting'?'Couldn’t connect. The network may be blocking calls.':'Missed call');
     return}
   if(!call&&d.state==='ringing'&&d.to===me&&NAMES.includes(d.from)&&Date.now()-(+d.at||0)<50000){
     call={id:d.id,type:d.type==='video'?'video':'audio',peer:d.from,role:'in',state:'ringing-in',offer:d.offer};tone('in');callUI();db.doc('calls/current').set({ringingAt:Date.now()},{merge:true}).catch(()=>{});

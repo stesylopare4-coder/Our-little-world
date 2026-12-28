@@ -52,8 +52,9 @@ async function openOnce(id){const x=chat.find(m=>m.id===id);if(!x||!x.img||x.ope
   if(!d){banner('This photo isn’t available any more');return}viewOnceMsg=id;openViewer(d,'View once · it disappears when you close it')}
 
 /* ---------- voice and video calls (WebRTC, signalling through the database) ---------- */
-const STUN={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']};let turnCfg=null,turnAt=0,turnErr='';
-let call=null,iceCfg={iceServers:[STUN]},ringT=null,ringCtx=null,ringOsc=null;
+const STUN={urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']};
+const PUBLIC_TURN={urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'};let turnCfg=null,turnAt=0,turnErr='';
+let call=null,iceCfg={iceServers:[STUN,PUBLIC_TURN]},ringT=null,ringCtx=null,ringOsc=null;
 function tone(kind){toneStop();try{ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();const ctx=ringCtx;const beep=()=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=kind==='in'?740:440;g.gain.value=0;o.connect(g);g.connect(ctx.destination);const t=ctx.currentTime;
     g.gain.setTargetAtTime(.15,t,.02);g.gain.setTargetAtTime(0,t+(kind==='in'?.35:1),.05);if(kind==='in'){g.gain.setTargetAtTime(.15,t+.5,.02);g.gain.setTargetAtTime(0,t+.85,.05)}o.start(t);o.stop(t+1.4)};
     beep();ringOsc=setInterval(()=>{beep();if(kind==='in')vib([400,200,400])},kind==='in'?2000:3000)}catch(e){}}
@@ -102,12 +103,12 @@ function callLogHtml(x){const c=x.call,mine=x.from===me,kind=c.type==='video'?'v
   const red=!mine&&c.st!=='done'&&c.st!=='declined';
   return `<span class="clog${red?' miss':''}">${c.type==='video'?ICONS.video:ICONS.phone}<span>${esc(t)}</span></span>`}
 async function refreshTurn(force){if(turnCfg&&turnCfg.user&&turnCfg.pass){const u=turnCfg.user,c=turnCfg.pass,h='relay1.expressturn.com';
-    iceCfg={iceServers:[STUN,{urls:[`turn:${h}:3478?transport=udp`,`turn:${h}:3478?transport=tcp`,`turns:${h}:443?transport=tcp`],username:u,credential:c}]};turnAt=Date.now();turnErr='';renderTurnBox();return}
+    iceCfg={iceServers:[STUN,PUBLIC_TURN,{urls:[`turn:${h}:3478?transport=udp`,`turn:${h}:3478?transport=tcp`,`turns:${h}:443?transport=tcp`],username:u,credential:c}]};turnAt=Date.now();turnErr='';renderTurnBox();return}
   if(!turnCfg||!turnCfg.key||!turnCfg.app)return;if(!force&&Date.now()-turnAt<30*60e3)return;
   try{const app=String(turnCfg.app).toLowerCase().replace(/^https?:\/\//,'').replace(/\.metered\.live.*$/,'').replace(/[^a-z0-9-]/g,'');
     const r=await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(turnCfg.key)}`,{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);const list=await r.json();if(!Array.isArray(list)||!list.length)throw new Error('empty');
-    iceCfg={iceServers:[STUN,...list.filter(x=>x&&x.urls)]};turnAt=Date.now();turnErr=''}catch(e){turnErr=String(e.message||e)}
+    iceCfg={iceServers:[STUN,PUBLIC_TURN,...list.filter(x=>x&&x.urls)]};turnAt=Date.now();turnErr=''}catch(e){turnErr=String(e.message||e)}
   renderTurnBox()}
 function renderTurnBox(){const el=$('turnState');if(!el)return;el.textContent=turnCfg&&turnCfg.user?'✓ Saved. Calls will use the relay.':!turnCfg||!turnCfg.key?'Not set up yet: calls may not connect on mobile data.':turnErr?`Saved, but it didn’t work (${turnErr}). Check the app name and key.`:turnAt?'✓ Call relay is working':'Saved. Checking…'}
 if($('turnSave'))$('turnSave').onclick=async()=>{const user=$('turnUser').value.trim(),pass=$('turnPass').value.trim();if(!user||!pass){banner('Fill in both boxes');return}if(!need())return;

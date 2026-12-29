@@ -189,7 +189,7 @@ $('wInvite').onclick=()=>{if(!wnow)return;if(window.olwNotify)try{window.olwNoti
 $('wStop').onclick=()=>{if(!db)return;ask('Stop watching for both of you?',async()=>{try{yt&&yt.stopVideo&&yt.stopVideo()}catch(e){}wnow=null;await db.doc('watch/now').set({vid:'',at:Date.now(),by:me}).catch(()=>{});renderWatch()})};
 $('wlAdd').onclick=async()=>{const t=$('wlText').value.trim().slice(0,120);if(!t||!need()||!needMe())return;$('wlText').value='';const id=newId('w');wl.push({id,title:t,status:'todo',by:me,at:Date.now()});renderWatch();try{await db.doc('watchlist/'+id).set({title:t,status:'todo',by:me,at:Date.now()})}catch(e){status('Couldn’t save that.')}};
 $('wlText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('wlAdd').click()}});
-$('watchBox').addEventListener('click',async e=>{const d=e.target.closest('[data-wdone],[data-wback],[data-wdel]');if(!d||!db)return;
+$('wlBox').addEventListener('click',async e=>{const d=e.target.closest('[data-wdone],[data-wback],[data-wdel]');if(!d||!db)return;
   const id=d.dataset.wdone||d.dataset.wback||d.dataset.wdel,x=wl.find(w=>w.id===id);if(!x)return;const{id:_,...rest}=x;
   if(d.dataset.wdone){Object.assign(x,{status:'done',doneAt:Date.now()});renderWatch();floatHearts(5);await db.doc('watchlist/'+id).set({...rest,status:'done',doneAt:Date.now(),doneBy:me}).catch(()=>{})}
   if(d.dataset.wback){Object.assign(x,{status:'todo',doneAt:0});renderWatch();await db.doc('watchlist/'+id).set({...rest,status:'todo',doneAt:0}).catch(()=>{})}

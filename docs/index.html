@@ -3396,8 +3396,8 @@ function callLogHtml(x){const c=x.call,mine=x.from===me,kind=c.type==='video'?'v
     :(c.st==='done'?`${K} call · ${fmtDur(c.dur)}`:c.st==='declined'?`You declined a ${kind} call`:`Missed ${kind} call`);
   const red=!mine&&c.st!=='done'&&c.st!=='declined';
   return `<span class="clog${red?' miss':''}">${c.type==='video'?ICONS.video:ICONS.phone}<span>${esc(t)}</span></span>`}
-async function refreshTurn(force){if(turnCfg&&turnCfg.user&&turnCfg.pass){const u=turnCfg.user,c=turnCfg.pass,h='relay1.expressturn.com';
-    iceCfg={iceServers:[STUN,PUBLIC_TURN,{urls:[`turn:${h}:3478?transport=udp`,`turn:${h}:3478?transport=tcp`,`turns:${h}:443?transport=tcp`],username:u,credential:c}]};turnAt=Date.now();turnErr='';renderTurnBox();return}
+async function refreshTurn(force){if(turnCfg&&turnCfg.user&&turnCfg.pass){const u=turnCfg.user,c=turnCfg.pass,h='free.expressturn.com';
+    iceCfg={iceServers:[STUN,{urls:[`turn:${h}:3478?transport=udp`,`turn:${h}:3478?transport=tcp`,`turn:${h}:80?transport=tcp`,`turns:${h}:443?transport=tcp`],username:u,credential:c},PUBLIC_TURN]};turnAt=Date.now();turnErr='';renderTurnBox();return}
   if(!turnCfg||!turnCfg.key||!turnCfg.app)return;if(!force&&Date.now()-turnAt<30*60e3)return;
   try{const app=String(turnCfg.app).toLowerCase().replace(/^https?:\/\//,'').replace(/\.metered\.live.*$/,'').replace(/[^a-z0-9-]/g,'');
     const r=await fetch(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(turnCfg.key)}`,{cache:'no-store'});

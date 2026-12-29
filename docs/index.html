@@ -404,14 +404,14 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
 <section class="view" id="v-play" hidden>
   <div class="head"><h2>Play together</h2></div>
   <nav class="seg" role="tablist">
+<!--F2TAB-->
+    <button role="tab" data-g="watch" aria-selected="false">🎬 Movies &amp; series</button>
+<!--F2TAB-END-->
     <button role="tab" data-g="ttt" aria-selected="true">Tic-tac-toe</button>
     <button role="tab" data-g="dr" aria-selected="false">Draughts</button>
     <button role="tab" data-g="cc" aria-selected="false">Colour Clash</button>
     <button role="tab" data-g="fb" aria-selected="false">Football ⚽</button>
     <button role="tab" data-g="ch" aria-selected="false">Chess</button>
-<!--F2TAB-->
-    <button role="tab" data-g="watch" aria-selected="false">Watch together</button>
-<!--F2TAB-END-->
     <button role="tab" data-g="spin" aria-selected="false">Date spinner</button>
     <button role="tab" data-g="quiz" aria-selected="false">Couple quiz</button>
     <button role="tab" data-g="puzzle" aria-selected="false">Photo puzzle</button>
@@ -634,7 +634,7 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
   <div class="sheet" id="chPromo" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="prH"><h3 id="prH">Your pawn reached the end! Choose a piece</h3><div class="promo" id="prBtns"></div><p class="hint">Most players choose the Queen: she’s the strongest.</p></div></div>
 <!--F2PLAY-->
   <div class="game card" id="g-watch" hidden>
-    <h3>Watch together 🍿</h3>
+    <h3>Movies &amp; series 🍿</h3>
     <div id="watchBox">
       <p class="hint" id="wNow" style="margin-top:0"></p>
       <div class="row" style="margin-top:0"><input id="wUrl" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" style="flex:1"><button class="pink" id="wGo">Play</button></div>

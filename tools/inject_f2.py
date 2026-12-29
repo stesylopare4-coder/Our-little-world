@@ -55,11 +55,11 @@ notes = '''<!--F2NOTES-->
 m = re.search(r'<section class="view" id="v-notes" hidden>\n', s); assert m
 s = s[:m.end()] + notes + s[m.end():]
 
-tab = '<!--F2TAB-->\n    <button role="tab" data-g="watch" aria-selected="false">Watch together</button>\n<!--F2TAB-END-->\n'
-ins_before('    <button role="tab" data-g="spin" aria-selected="false">Date spinner</button>', tab)
+tab = '<!--F2TAB-->\n    <button role="tab" data-g="watch" aria-selected="false">🎬 Movies &amp; series</button>\n<!--F2TAB-END-->\n'
+ins_before('    <button role="tab" data-g="ttt" aria-selected="true">Tic-tac-toe</button>', tab)
 play = '''<!--F2PLAY-->
   <div class="game card" id="g-watch" hidden>
-    <h3>Watch together 🍿</h3>
+    <h3>Movies &amp; series 🍿</h3>
     <div id="watchBox">
       <p class="hint" id="wNow" style="margin-top:0"></p>
       <div class="row" style="margin-top:0"><input id="wUrl" type="url" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" style="flex:1"><button class="pink" id="wGo">Play</button></div>

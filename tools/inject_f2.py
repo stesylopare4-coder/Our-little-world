@@ -8,7 +8,7 @@ def strip(s, a, b):
 
 for a, b in [('/*F2CSS*/', '/*F2CSS-END*/'), ('<!--F2LAYERS-->', '<!--F2LAYERS-END-->'), ('/*F2JS*/', '/*F2JS-END*/'),
              ('<!--F2HOME-->', '<!--F2HOME-END-->'), ('<!--F2NOTES-->', '<!--F2NOTES-END-->'), ('<!--F2PLAY-->', '<!--F2PLAY-END-->'),
-             ('<!--F2TAB-->', '<!--F2TAB-END-->'), ('<!--F2HOME2-->', '<!--F2HOME2-END-->'), ('<!--F2TURN-->', '<!--F2TURN-END-->'), ('<!--F2LIST-->', '<!--F2LIST-END-->')]:
+             ('<!--F2TAB-->', '<!--F2TAB-END-->'), ('<!--F2HOME2-->', '<!--F2HOME2-END-->'), ('<!--F2TURN-->', '<!--F2TURN-END-->'), ('<!--F2LIST-->', '<!--F2LIST-END-->'), ('<!--F2FB-->', '<!--F2FB-END-->'), ('<!--F2FB2-->', '<!--F2FB2-END-->'), ('<!--F2MD-->', '<!--F2MD-END-->')]:
     s = strip(s, a, b)
 
 def ins_before(anchor, text):
@@ -24,7 +24,7 @@ def ins_after(anchor, text):
 css = (T / 'f2.css').read_text()
 ins_before('</style>\n<button id="msgToast"', css)
 ins_before('<div class="sheet" id="msgMenu" hidden', (T / 'f2.html').read_text())
-ins_before('/* ================= EXPORT FOR THE NEW APP ================= */', (T / 'f2.js').read_text())
+ins_before('/* ================= EXPORT FOR THE NEW APP ================= */', (T / 'f2.js').read_text().replace('/*GTPDATA*/', (T / 'gtp_players.js').read_text()))
 
 home = '''<!--F2HOME-->
   <div class="spaceBan" id="spaceBan" hidden></div>
@@ -96,5 +96,20 @@ turn = '''<!--F2TURN-->
 <!--F2TURN-END-->
 '''
 ins_after('<div class="row" style="margin-top:6px"><button class="ghost" id="wrapAgain">🎁 Our year, wrapped</button></div>\n', turn)
+fbsw = '''<!--F2FB-->
+    <div class="seg2" id="fbSw" role="group" aria-label="Football"><button data-fbv="stats" aria-pressed="true">📊 Matches &amp; stats</button><button data-fbv="guess" aria-pressed="false">🕵️ Guess the player</button></div>
+<!--F2FB-END-->
+'''
+ins_after('    <h3 id="fbTitle">Football corner</h3>\n', fbsw)
+gbox = '''<!--F2FB2-->
+    <div id="gtpBox" hidden><div class="gtpScore" id="gtpScore"></div><div id="gtpCh"></div><div id="gtpGame"></div></div>
+<!--F2FB2-END-->
+'''
+ins_after('    <div id="fbBox"><p class="muted">Loading fixtures…</p></div>\n', gbox)
+md = '''<!--F2MD-->
+  <div class="mdCard" id="mdCard" hidden></div>
+<!--F2MD-END-->
+'''
+ins_after('<button type="button" class="envAlert" id="envAlert" hidden></button>\n', md)
 p.write_text(s)
 print('ok')

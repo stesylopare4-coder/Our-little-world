@@ -270,6 +270,70 @@ $('wrapLayer').addEventListener('click',e=>{if(e.target.closest('#wrapX'))return
 function renderWrapCard(){const c=$('wrapCard');if(!c)return;c.hidden=!wrapOn();const Y=wrapYear(),seen=localGet('olw-wrap-'+Y);c.innerHTML=`<span class="ei" aria-hidden="true">🎁</span><span><b>Our ${Y}, wrapped</b><small>${seen?'Watch it again':'Your year together in a little story. Tap to watch'}</small></span>`}
 $('wrapCard').onclick=openWrap;if($('wrapAgain'))$('wrapAgain').onclick=()=>{close('themeSheet');openWrap()};
 
+
+/* ---------- Guess the player ---------- */
+/*GTPDATA*/
+let gtpUsed=[],gtpScores=[],gtpCh={},gtpG=null;
+const gtpFind=n=>GTP.find(p=>p[0]===n);
+function gtpPick(){let pool=GTP.filter(p=>!gtpUsed.includes(p[0]));let fresh=false;if(!pool.length){pool=GTP.slice();fresh=true;gtpUsed=[]}
+  const p=pool[Math.floor(Math.random()*pool.length)];gtpUsed.push(p[0]);if(db)db.doc('gtp/state').set({used:gtpUsed.slice(-400)}).catch(()=>{});return{p,fresh}}
+function gtpOptions(p){const same=GTP.filter(q=>q[0]!==p[0]&&q[1]===p[1]),sameG=same.filter(q=>q[2]===p[2]),others=GTP.filter(q=>q[0]!==p[0]);
+  const pickFrom=(arr,n,ex)=>{const a=arr.filter(q=>!ex.includes(q[0]));const out=[];while(out.length<n&&a.length){out.push(a.splice(Math.floor(Math.random()*a.length),1)[0][0])}return out};
+  let o=pickFrom(sameG,2,[]);o=o.concat(pickFrom(same,3-o.length,o));o=o.concat(pickFrom(others,3-o.length,o));
+  const all=[p[0],...o];for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]]}return all}
+function gtpStart(name,ch){let p,fresh=false;if(name){p=gtpFind(name)}if(!p){const r=gtpPick();p=r.p;fresh=r.fresh}
+  gtpG={p,shown:1,pts:6,wrong:[],opts:gtpOptions(p),done:false,ch:ch||null};renderGtp();if(fresh)banner('You’ve seen every player! Starting a fresh round ⚽')}
+function renderGtpScore(){const el=$('gtpScore');if(!el)return;const t={Stesyl:{p:0,g:0},Nigel:{p:0,g:0}};gtpScores.forEach(x=>{if(t[x.by]){t[x.by].p+=+x.pts||0;t[x.by].g++}});
+  el.innerHTML=`<div><b>${t.Stesyl.p}</b><small>Stesyl · ${t.Stesyl.g} played</small></div><div><b>${t.Nigel.p}</b><small>Nigel · ${t.Nigel.g} played</small></div>`}
+function renderGtpCh(){const el=$('gtpCh');if(!el)return;const c=me&&gtpCh[me];
+  el.innerHTML=c&&!c.done&&(!gtpG||!gtpG.ch)?`<div class="gtpCh"><b>🎯 ${esc(c.from)} challenged you!</b><div>${esc(c.from)} guessed this mystery player and got <b>${c.pts}</b> point${c.pts===1?'':'s'}. Can you beat that?</div><button data-gtp="takech">Take the challenge</button></div>`:''}
+function renderGtp(){const el=$('gtpGame');if(!el)return;renderGtpScore();renderGtpCh();
+  if(!gtpG){el.innerHTML=`<p class="muted" style="margin-top:0">Read the clues and pick the right footballer. Guess early for more points: 6 points for the first clue, minus 1 for each extra clue or wrong pick.</p><button class="pink" data-gtp="new" style="width:100%;min-height:54px;font-size:17px">⚽ Start a new player</button>`;return}
+  const g=gtpG,cl=g.p[3].slice(0,g.shown);
+  let h=`<p class="hint" style="margin:0 0 6px">${g.ch?`🎯 Challenge from ${esc(g.ch.from)} · `:''}Clue ${g.shown} of 6 · worth <b>${Math.max(g.pts,1)}</b> point${g.pts===1?'':'s'}</p><ul class="gtpClues">${cl.map((c,i)=>`<li class="${i===cl.length-1&&!g.done?'new':''}"><b>Clue ${i+1}</b>${esc(c)}</li>`).join('')}</ul>`;
+  h+=`<div class="gtpOpts">${g.opts.map(o=>`<button data-gtpo="${esc(o)}" class="${g.wrong.includes(o)?'no':''}${g.done&&o===g.p[0]?' yes':''}" ${g.done||g.wrong.includes(o)?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+  if(!g.done)h+=`<div class="row"><button class="ghost" data-gtp="clue" ${g.shown>=6?'disabled':''}>💡 Another clue (−1)</button><button class="x" data-gtp="giveup">Show me</button></div>`;
+  else{h+=`<div class="gtpRes"><h4>${g.won?'✅ Correct!':'It was…'}</h4><p style="font-size:20px;font-weight:800;margin:0">${esc(g.p[0])}</p><p class="muted">${g.won?`+${g.final} point${g.final===1?'':'s'} for you`:'No points this time'}</p>`;
+    if(g.ch)h+=`<p style="font-weight:800">${g.final>g.ch.pts?`You beat ${esc(g.ch.from)}! 🏆`:g.final===g.ch.pts?'It’s a tie! 🤝':`${esc(g.ch.from)} wins this one 😄`}</p>`;
+    h+=`</div><div class="row"><button class="pink" data-gtp="new">Next player ⚽</button>${g.ch?'':`<button class="ghost" data-gtp="send">🎯 Challenge ${esc(partner()||'')}</button>`}</div>`}
+  el.innerHTML=h}
+function gtpFinish(won){const g=gtpG;g.done=true;g.won=won;g.final=won?Math.max(1,g.pts):0;if(won){floatHearts(6);vib(40)}
+  if(db&&me){db.doc('gtpscores/'+newId('g')).set({by:me,pts:g.final,p:g.p[0],at:Date.now(),ch:!!g.ch}).catch(()=>{});
+    if(g.ch){db.doc('gtpch/'+me).set({...g.ch,done:true,theirPts:g.final}).catch(()=>{});if(window.olwNotify)try{window.olwNotify('game',`🎯 ${me} got ${g.final} point${g.final===1?'':'s'} on your Guess the player challenge (you got ${g.ch.pts})`,'#play')}catch(e){}}}
+  renderGtp()}
+$('gtpBox').addEventListener('click',e=>{const b=e.target.closest('[data-gtp],[data-gtpo]');if(!b)return;
+  if(b.dataset.gtpo&&gtpG&&!gtpG.done){const o=b.dataset.gtpo;if(o===gtpG.p[0])gtpFinish(true);else{gtpG.wrong.push(o);gtpG.pts--;vib(80);if(gtpG.shown<6)gtpG.shown++;if(gtpG.wrong.length>=3||gtpG.pts<=0)gtpFinish(false);else renderGtp()}return}
+  const k=b.dataset.gtp;
+  if(k==='new')gtpStart();
+  if(k==='clue'&&gtpG&&gtpG.shown<6){gtpG.shown++;gtpG.pts--;renderGtp()}
+  if(k==='giveup'&&gtpG)gtpFinish(false);
+  if(k==='takech'){const c=gtpCh[me];if(c)gtpStart(c.p,c)}
+  if(k==='send'&&gtpG&&db&&me){const P=partner();db.doc('gtpch/'+P).set({p:gtpG.p[0],from:me,pts:gtpG.final,at:Date.now(),done:false}).then(()=>{banner(`Challenge sent to ${P} 🎯`);if(window.olwNotify)try{window.olwNotify('game',`🎯 ${me} challenged you to Guess the player. Can you beat ${gtpG.final} point${gtpG.final===1?'':'s'}?`,'#play')}catch(e){}}).catch(()=>{})}});
+$('fbSw').addEventListener('click',e=>{const b=e.target.closest('[data-fbv]');if(!b)return;const g=b.dataset.fbv==='guess';
+  $('fbSw').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('fbBox').hidden=g;$('gtpBox').hidden=!g;if(g)renderGtp()});
+
+/* ---------- Match day mode (FC Barcelona) ---------- */
+const TEAM='FC Barcelona';let mdGames=[],mdTick=null;
+const short=n=>String(n).replace(/^FC |^CF |^RC |^RCD |^Real Club |\s(CF|FC)$/g,'').replace('Espanyol Barcelona','Espanyol').replace('Real Madrid CF','Real Madrid');
+async function mdLoad(){try{const r=await fetch('football/fixtures.json',{cache:'no-store'});if(!r.ok)return;const d=await r.json();mdGames=(d.games||[]).filter(g=>g.h===TEAM||g.a===TEAM)}catch(e){}
+  try{const r=await fetch('football/comps.json',{cache:'no-store'});if(r.ok){const d=await r.json();for(const c of d.comps||[])for(const g of c.games||[])if((g.h===TEAM||g.a===TEAM)&&/T/.test(g.t||'')&&!mdGames.some(x=>x.t===g.t&&x.h===g.h))mdGames.push({...g,lg:c.n})}}catch(e){}
+  mdRender()}
+function mdRender(){const el=$('mdCard');if(!el)return;const now=Date.now(),today=ymd(new Date());
+  const todayG=mdGames.filter(g=>ymd(new Date(g.t))===today).sort((a,b)=>a.t.localeCompare(b.t))[0];
+  const last=mdGames.filter(g=>g.s==='final'&&now-new Date(g.t).getTime()<40*3600e3&&now>new Date(g.t).getTime()).sort((a,b)=>b.t.localeCompare(a.t))[0];
+  document.body.classList.toggle('matchday',!!todayG);
+  if(todayG&&!(todayG.s==='final'&&last===todayG)){const ko=new Date(todayG.t).getTime(),home=todayG.h===TEAM,opp=short(home?todayG.a:todayG.h),left=ko-now;
+    let line;if(left>0){const h=Math.floor(left/3600e3),m=Math.floor(left%3600e3/60e3);line=`<div class="cd">${h?`${h}h `:''}${m}m</div><p>to kick-off at ${new Date(ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</p>`}
+    else if(now-ko<2.2*3600e3)line=`<div class="cd">🔴 Playing now</div><p>Come back for the result after the morning update 💙❤️</p>`;else line=`<div class="cd">Full time</div><p>The score arrives with the morning update.</p>`;
+    el.innerHTML=`<div class="k">⚽ Match day · ${esc(todayG.lg||'')}</div><h3>${home?'Barça':esc(opp)} vs ${home?esc(opp):'Barça'}</h3>${line}<p>${home?'At home':'Away'} · Força Barça! 💙❤️</p>`;el.hidden=false;return}
+  if(last){const k='olw-md-'+last.t;if(localGet(k+'-x')){el.hidden=true;return}const home=last.h===TEAM,us=home?last.hs:last.as,them=home?last.as:last.hs,opp=short(home?last.a:last.h);
+    const res=us>them?'won':us<them?'lost':'drew';
+    el.innerHTML=`<button class="x" data-mdx="${esc(k)}" aria-label="Hide">✕</button><div class="k">Full time · ${esc(last.lg||'')}</div><h3>${res==='won'?'🎉 Barça won!':res==='lost'?'😢 Barça lost':'🤝 A draw'}</h3><div class="cd">${us} – ${them}</div><p>vs ${esc(opp)} · ${res==='won'?'Visca el Barça! 💙❤️':res==='lost'?'We go again next time 💪':'A point is a point.'}</p>`;el.hidden=false;
+    if(res==='won'&&!localGet(k)){localSet(k,'1');mdConfetti()}return}
+  el.hidden=true}
+function mdConfetti(){const w=document.createElement('div');w.className='mdConf';let h='';for(let i=0;i<60;i++)h+=`<i style="left:${Math.random()*100}%;background:${['#004D98','#A50044','#ffd84d','#fff'][i%4]};--dx:${Math.round(Math.random()*120-60)}px;--rot:${Math.round(360+Math.random()*720)}deg;animation-duration:${(3+Math.random()*3).toFixed(1)}s;animation-delay:${(Math.random()*1.2).toFixed(2)}s"></i>`;w.innerHTML=h;document.body.appendChild(w);setTimeout(()=>w.remove(),7500)}
+$('mdCard').addEventListener('click',e=>{const x=e.target.closest('[data-mdx]');if(x){localSet(x.dataset.mdx+'-x','1');$('mdCard').hidden=true}});
+
 /* ---------- chat buttons ---------- */
 $('attachBtn').onclick=camStart;$('callA').onclick=()=>startCall('audio');$('callV').onclick=()=>startCall('video');
 $('chatList').addEventListener('click',e=>{const o=e.target.closest('[data-once]');if(o){e.stopImmediatePropagation();openOnce(o.dataset.once);return}
@@ -286,6 +350,10 @@ function startF2(sub){
   sub('hugs',l=>{for(const h of l){hugs[h.id]=h;if(me&&h.to===me&&h.id!==me&&+h.at>hugSeen&&Date.now()-h.at<3*864e5){hugSeen=+h.at;localSet('olw-hug',String(hugSeen));showHug(h.id,!!h.back)}}});
   sub('space',l=>{spaces={};for(const x of l)if(NAMES.includes(x.id))spaces[x.id]={on:!!x.on,at:+x.at||0};renderMakeup()});
   renderWrapCard();renderMakeup();
+  sub('gtpscores',l=>{gtpScores=l.filter(x=>NAMES.includes(x.by));renderGtpScore()});
+  db.doc('gtp/state').onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&Array.isArray(d.used))gtpUsed=d.used.filter(n=>typeof n==='string')},()=>{});
+  sub('gtpch',l=>{gtpCh={};for(const x of l)if(NAMES.includes(x.id)&&gtpFind(x.p))gtpCh[x.id]=x;renderGtpCh()});
+  mdLoad();setInterval(mdLoad,30*60e3);setInterval(mdRender,30e3);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderReasons();renderWrapCard()}});
 }
 /*F2JS-END*/

@@ -86,4 +86,31 @@
 .wrapCard[hidden]{display:none}.wrapCard .ei{font-size:38px}.wrapCard b{display:block;font-size:17px}.wrapCard small{opacity:.9}
 @media (prefers-reduced-motion:reduce){#wrapLayer .fl,#hugLayer .hug,#callLayer .cwho .big{animation:none}}
 .bub .clog{display:flex;align-items:center;gap:8px;font-weight:700}.bub .clog .ic{width:20px;height:20px}.bub .clog.miss{color:#e5484d}
+.seg2{display:flex;gap:6px;background:var(--bg);border-radius:999px;padding:4px;margin:0 0 12px}
+.seg2 button{flex:1;min-height:42px;border-radius:999px;background:transparent;color:var(--deep);font-size:14px;padding:0 8px}
+.seg2 button[aria-pressed=true]{background:var(--deep);color:#fff}
+.gtpScore{display:flex;gap:8px;margin-bottom:10px}.gtpScore div{flex:1;background:var(--bg);border-radius:14px;padding:8px;text-align:center}.gtpScore b{display:block;font-size:24px;font-family:"DM Serif Display",serif;font-weight:400;color:var(--deep)}.gtpScore small{color:var(--soft);font-size:12px}
+.gtpClues{list-style:none;margin:0 0 12px;padding:0}
+.gtpClues li{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:6px;font-size:15px;line-height:1.4;animation:wIn .5s ease both}
+.gtpClues li.new{background:color-mix(in srgb,var(--lav) 65%,var(--card));border:2px solid var(--lav)}
+.gtpClues li b{display:block;font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+.gtpOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gtpOpts button{min-height:56px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:800;font-size:15px;padding:6px 8px;line-height:1.2}
+.gtpOpts button.no{opacity:.35;text-decoration:line-through}.gtpOpts button.yes{background:#2fbf71;border-color:#2fbf71;color:#fff}
+.gtpRes{text-align:center;padding:8px 0}.gtpRes h4{font-family:"DM Serif Display",serif;font-weight:400;font-size:28px;margin:4px 0;color:var(--deep)}
+.gtpCh{background:linear-gradient(135deg,#004D98,#A50044);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.gtpCh button{margin-top:8px;background:#fff;color:#004D98;min-height:44px;border-radius:999px;border:0;font-weight:800;padding:0 16px}
+/* match day */
+.mdCard{margin:12px;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#004D98 0 50%,#A50044 50% 100%);position:relative;overflow:hidden;box-shadow:0 12px 26px -14px #004D98}
+.mdCard[hidden]{display:none}
+.mdCard::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,rgb(255 255 255 / .06) 18px 36px)}
+.mdCard>*{position:relative}.mdCard .k{font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+.mdCard h3{color:#fff;font-size:24px;margin:6px 0}.mdCard .cd{font-family:"DM Serif Display",serif;font-size:34px;color:#ffd84d;margin:4px 0}
+.mdCard p{margin:4px 0;opacity:.95}.mdCard .x{position:absolute;top:6px;right:6px;background:transparent;color:#fff;width:40px;min-height:40px;padding:0}
+body.matchday:not(.xmas):not(.bday){--deep:#004D98;--acc:#A50044}
+body.matchday:not(.xmas):not(.bday) .hero{background:linear-gradient(135deg,#004D98 0 50%,#A50044 50% 100%);color:#fff}
+body.matchday:not(.xmas):not(.bday) .hero *{--ink:#fff;--soft:#ffe9f2}
+.mdConf{position:fixed;inset:0;pointer-events:none;z-index:74;overflow:hidden}
+.mdConf i{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;animation:bconf linear forwards}
+@keyframes bconf{to{transform:translate(var(--dx,30px),110vh) rotate(var(--rot,600deg))}}
 /*F2CSS-END*/

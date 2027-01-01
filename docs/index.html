@@ -276,6 +276,7 @@ label{display:block;font-weight:800;margin:12px 0 6px}
 .note{background:var(--bg);border-radius:18px;padding:18px;margin:14px 0 0;text-align:left;font-size:18px;animation:fade .4s}
 .ticks{display:inline;font-size:13px;color:var(--soft);font-weight:800;letter-spacing:-2px;margin-left:4px}.ticks em{letter-spacing:0;font-style:normal;font-weight:600;margin-left:6px}.ticks.read{color:#3b9ff0}
 .note small{display:block;color:var(--soft);font-size:14px;margin-top:8px}
+.mood.mine{cursor:pointer}.mood .editHint{color:var(--acc);font-weight:800;font-size:12px;margin-top:2px}
 .who{display:flex;gap:8px;margin:12px 0}
 .who button{flex:1;background:var(--bg);color:var(--soft)}
 .who button[aria-pressed=true]{background:var(--acc);color:#fff}
@@ -329,6 +330,9 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
     <button class="pink jarBtn" id="openNote">✨ Pick a note</button>
     <div id="noteOut" hidden></div>
   </div>
+  <div class="sheet" id="noteEditSheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="neH"><h3 id="neH">Edit your note</h3>
+    <textarea id="neText" class="paperIn" maxlength="20000" aria-label="Your note"></textarea>
+    <div class="row"><button class="ghost" data-close="noteEditSheet">Cancel</button><button class="pink" id="neSave">Save changes</button></div></div></div>
   <div class="letterLayer" id="letterLayer" hidden role="dialog" aria-modal="true" aria-labelledby="letterTo">
     <div class="flyNote" id="flyNote" aria-hidden="true"></div>
     <div class="letter" id="letter">
@@ -336,7 +340,7 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
       <div class="lBody" id="noteTxt"></div>
       <p class="lFrom" id="letterFrom"></p>
       <p class="lMeta" id="letterMeta"></p>
-      <div class="lBtns"><button class="say" data-say="noteTxt" id="letterSay">🔊 Read it to me</button><button class="ghost" id="letterNext">✨ Another</button><button class="pink" id="letterClose">💜 Close</button></div>
+      <div class="lBtns"><button class="ghost" id="letterEdit" hidden>✏️ Edit</button><button class="say" data-say="noteTxt" id="letterSay">🔊 Read it to me</button><button class="ghost" id="letterNext">✨ Another</button><button class="pink" id="letterClose">💜 Close</button></div>
     </div>
   </div>
   <div class="card">
@@ -1765,12 +1769,16 @@ function renderNotes(){
   renderJar2();
   $('allSum').textContent=`All notes (${n})`;
   if(typeof noteShown!=='undefined'&&noteShown&&$('noteTicks')){const x=notes.find(y=>y.id===noteShown);if(x)$('noteTicks').innerHTML=ticks(x)}
-  $('allNotes').innerHTML=[...notes].sort((a,b)=>(b.created||0)-(a.created||0)).map(x=>`<div class="nl"><div>${esc(x.text)}<small>From ${esc(x.from)} · ${esc(sentAt(x.created))} ${ticks(x)}</small></div><button class="x" data-id="${esc(x.id)}">Delete</button></div>`).join('')||'<p class="status">No notes yet.</p>';
+  $('allNotes').innerHTML=[...notes].sort((a,b)=>(b.created||0)-(a.created||0)).map(x=>`<div class="nl"><div style="white-space:pre-wrap">${esc(x.text)}<small>From ${esc(x.from)} · ${esc(sentAt(x.created))}${x.editedAt?' · edited':''} ${ticks(x)}</small></div><div style="display:flex;flex-direction:column;gap:6px">${x.from===me?`<button class="ghost" data-editnote="${esc(x.id)}" style="min-height:40px">Edit</button>`:''}<button class="x" data-id="${esc(x.id)}">Delete</button></div></div>`).join('')||'<p class="status">No notes yet.</p>';
 }
 function ticks(x){const r=+x.readAt||0;return `<span class="ticks${r?' read':''}" aria-label="${r?'Read':'Not read yet'}">${r?'✓✓':'✓'}</span>`}
 async function markRead(list){if(!db||!me)return;for(const x of list){if(x.from===me||x.readAt||!x.id)continue;const{id,...rest}=x;try{await db.doc('notes/'+id).set({...rest,readAt:Date.now(),readBy:me})}catch(e){}}}
 $('allNotes').closest('details').addEventListener('toggle',e=>{if(e.target.open)markRead(notes)});
-$('allNotes').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)ask('Delete this note?',()=>delDoc('notes/'+b.dataset.id))});
+$('allNotes').addEventListener('click',e=>{const ed=e.target.closest('[data-editnote]');if(ed){editNote(ed.dataset.editnote);return}const b=e.target.closest('.x');if(b)ask('Delete this note?',()=>delDoc('notes/'+b.dataset.id))});
+let noteEditing='';
+function editNote(id){const x=notes.find(n=>n.id===id);if(!x||x.from!==me)return;noteEditing=id;$('neText').value=x.text;$('letterLayer').hidden=true;open('noteEditSheet');setTimeout(()=>$('neText').focus(),150)}
+$('neSave').onclick=async()=>{const x=notes.find(n=>n.id===noteEditing),t=$('neText').value.trim().slice(0,20000);if(!x||!t||!need())return;const{id,...rest}=x;
+  try{await db.doc('notes/'+id).set({...rest,text:t,editedAt:Date.now()});x.text=t;x.editedAt=Date.now();close('noteEditSheet');renderNotes();banner('Note updated 💜')}catch(e){status('Couldn’t save the change. Try again.')}};
 let noteShown='';
 const JC=['#ffd6e8','#e5d4ff','#fff1b8','#d2f5e3','#ffe0cc','#d6ecff'];
 function renderJar2(){const g=$('jarNotes');if(!g)return;const list=[...notes].sort((a,b)=>(a.created||0)-(b.created||0)).slice(-28),fresh=new Set(notes.filter(x=>me&&x.from!==me&&!x.readAt).map(x=>x.id));
@@ -1784,14 +1792,14 @@ function openLetter(){if(!notes.length){banner('The jar is empty. Write the firs
   const x=pool[Math.floor(Math.random()*pool.length)];noteShown=x.id;
   const st=$('jarStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   $('letterTo').textContent=`Dear ${x.from===me?'me':(me||'you')},`;$('noteTxt').textContent=x.text;$('letterFrom').textContent=`With love, ${x.from} 💜`;
-  $('letterMeta').innerHTML=`${esc(sentAt(x.created))} <span id="noteTicks">${ticks(x)}</span>`;$('letterSay').hidden=!tts;
+  $('letterMeta').innerHTML=`${esc(sentAt(x.created))}${x.editedAt?' · edited':''} <span id="noteTicks">${ticks(x)}</span>`;$('letterSay').hidden=!tts;$('letterEdit').hidden=x.from!==me;$('letterEdit').dataset.id=x.id;
   const r=st.getBoundingClientRect(),f=$('flyNote'),L=$('letterLayer'),lt=$('letter');L.hidden=false;lt.style.visibility='hidden';lt.classList.remove('open');
   f.style.display='block';f.style.left=(r.left+r.width/2-23)+'px';f.style.top=(r.top+r.height*.55)+'px';f.style.transition='none';f.style.transform='scale(.6)';
   requestAnimationFrame(()=>{f.style.transition='transform .55s cubic-bezier(.3,1.4,.5,1), top .55s ease, left .55s ease';f.style.top=(innerHeight/2-17)+'px';f.style.left=(innerWidth/2-23)+'px';f.style.transform='scale(1.6) rotate(8deg)'});
   setTimeout(()=>{f.style.display='none';lt.style.visibility='visible';lt.classList.add('open');$('letterClose').focus()},560);
   markRead([x])}
 $('openNote').onclick=openLetter;$('jarStage').onclick=openLetter;$('jarStage').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLetter()}});
-$('letterClose').onclick=()=>{$('letterLayer').hidden=true};$('letterNext').onclick=()=>{$('letterLayer').hidden=true;setTimeout(openLetter,120)};
+$('letterClose').onclick=()=>{$('letterLayer').hidden=true};$('letterEdit').onclick=()=>editNote($('letterEdit').dataset.id);$('letterNext').onclick=()=>{$('letterLayer').hidden=true;setTimeout(openLetter,120)};
 $('letterLayer').addEventListener('click',e=>{if(e.target===$('letterLayer'))$('letterLayer').hidden=true});
 function dropIntoJar(){const from=$('noteText').getBoundingClientRect(),to=$('jarStage').getBoundingClientRect(),d=document.createElement('div');d.className='dropNote';
   d.style.left=(from.left+from.width/2-30)+'px';d.style.top=(from.top+20)+'px';document.body.appendChild(d);
@@ -1962,12 +1970,17 @@ const MOODS=[['😊','Happy'],['🥰','In love'],['🥺','Missing you'],['🤩',
 let moods={};
 function renderMoods(){
   $('moods').innerHTML=['Stesyl','Nigel'].map(n=>{const m=moods[n],fresh=m&&Date.now()-m.at<36*36e5;
-    return `<div class="mood"><small>${n}${n===me?' (you)':''}</small><b>${fresh?esc(m.e):'·'}</b><small>${fresh?esc(m.label)+' · '+esc(ago(m.at)):'No check-in yet'}</small></div>`}).join('');
+    const mine=n===me&&fresh;return `<div class="mood${mine?' mine':''}" ${mine?'role="button" tabindex="0" data-editmood aria-label="Edit your mood"':''}><small>${n}${n===me?' (you)':''}</small><b>${fresh?esc(m.e):'·'}</b><small>${fresh?esc(m.label)+' · '+esc(ago(m.at)):'No check-in yet'}</small>${mine?'<small class="editHint">✏️ Tap to edit</small>':''}</div>`}).join('');
 }
 const moodBtn=([e,l])=>`<button data-mood="${l}" aria-label="${l}">${e}<small>${l}</small></button>`;
 $('moodPick').innerHTML=MOODS.slice(0,8).map(moodBtn).join('');
 $('moodMore').innerHTML=MOODS.slice(8).map(moodBtn).join('');
-async function saveMood(em,l){if(!need()||!needMe())return;try{window.olwNotify&&window.olwNotify('mood',`is feeling ${l.toLowerCase()} ${em}`,'#home');await db.doc('moods/'+me).set({e:em,label:l,at:Date.now()});$('moodDet').open=false}catch(err){status('Could not save your mood.')}}
+let moodEditing=false;
+async function saveMood(em,l){if(!need()||!needMe())return;const keepAt=moodEditing&&moods[me]?moods[me].at:Date.now();moodEditing=false;$('moodOwn').textContent=$('moodOwn').dataset.t||$('moodOwn').textContent;
+  try{window.olwNotify&&window.olwNotify('mood',`is feeling ${l.toLowerCase()} ${em}`,'#home');await db.doc('moods/'+me).set({e:em,label:l,at:keepAt});$('moodDet').open=false}catch(err){status('Could not save your mood.')}}
+$('moods').addEventListener('click',e=>{if(!e.target.closest('[data-editmood]')||!moods[me])return;const m=moods[me];moodEditing=true;
+  $('moodDet').open=true;$('moodE').value=m.e||'';$('moodL').value=m.label||'';const b=$('moodOwn');b.dataset.t=b.dataset.t||b.textContent;b.textContent='Save changes';
+  setTimeout(()=>{$('moodL').scrollIntoView({block:'center',behavior:'smooth'});$('moodL').focus()},100)});
 for(const id of['moodPick','moodMore'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;const m=MOODS.find(x=>x[1]===b.dataset.mood);if(m)saveMood(m[0],m[1])});
 $('moodOwn').onclick=()=>{const em=[...$('moodE').value.trim()].slice(0,8).join(''),l=$('moodL').value.trim().slice(0,24);if(!em&&!l)return;saveMood(em||'💜',l||'Feeling something');$('moodE').value='';$('moodL').value=''};
 

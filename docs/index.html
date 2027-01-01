@@ -1216,7 +1216,7 @@ body.matchday:not(.xmas):not(.bday) .hero *{--ink:#fff;--soft:#ffe9f2}
   <div class="quick" id="quick"></div>
   <div class="replyBar" id="replyBar" hidden><div class="rb"><b id="replyWho"></b><span id="replyTxt"></span></div><button type="button" class="x" id="replyCancel" aria-label="Cancel reply">✕</button></div>
   <div class="editBar" id="editBar" hidden><span>✏️ Editing message</span><button type="button" class="x" id="editCancel">Cancel</button></div>
-  <form class="chatIn" id="chatForm"><button type="button" class="attach" id="attachBtn" aria-label="Camera and photos"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button><input type="text" id="chatText" maxlength="500" placeholder="Message…" autocomplete="off" aria-label="Message"><button class="pink" type="submit" aria-label="Send" id="sendBtn" hidden>➤</button><button class="pink" type="button" id="micBtn" aria-label="Record a voice note"><svg class="ic" viewBox="0 0 24 24" style="margin:auto"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg></button></form>
+  <form class="chatIn" id="chatForm"><button type="button" class="attach" id="attachBtn" aria-label="Camera and photos"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button><input type="text" id="chatText" maxlength="4000" placeholder="Message…" aria-label="Message"><button class="pink" type="submit" aria-label="Send" id="sendBtn" hidden>➤</button><button class="pink" type="button" id="micBtn" aria-label="Record a voice note"><svg class="ic" viewBox="0 0 24 24" style="margin:auto"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg></button></form>
   <div class="recBar" id="recBar" hidden><button type="button" class="x" id="recCancel" aria-label="Cancel voice note">🗑️</button><div class="rt" aria-live="polite"><i></i><span id="recTime">0:00</span><small>Recording…</small></div><button type="button" class="pink" id="recSend" aria-label="Send voice note">➤</button></div>
 </div></div>
 <!--F2LAYERS-->
@@ -1964,6 +1964,10 @@ function applyMe(){
 $('meBtn').onclick=()=>open('meSheet');
 $('meSheet').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(b)setMe(b.dataset.me)});
 const needMe=()=>{if(!me){open('meSheet');return false}return true};
+/* let the phone keyboard show word suggestions and autocorrect in every writing box */
+function kbdHelp(root){(root||document).querySelectorAll('textarea,input[type=text]').forEach(el=>{if(['moodE','turnUser','wUrl','plCoord','spinEdit'].includes(el.id))return;
+  el.setAttribute('spellcheck','true');el.setAttribute('autocorrect','on');el.setAttribute('autocapitalize','sentences');el.setAttribute('inputmode','text');if(!el.getAttribute('autocomplete'))el.setAttribute('autocomplete','on')})}
+kbdHelp();setTimeout(kbdHelp,2000);
 
 /* ================= MOODS ================= */
 const MOODS=[['😊','Happy'],['🥰','In love'],['🥺','Missing you'],['🤩','Excited'],['😴','Tired'],['😩','Stressed'],['🤒','Unwell'],['🍕','Hungry'],['😌','Calm'],['😂','Silly'],['🤗','Cuddly'],['😘','Kissy'],['😍','Smitten'],['🥳','Celebrating'],['😎','Confident'],['💪','Motivated'],['🙏','Grateful'],['🤔','Thoughtful'],['📚','Busy studying'],['💼','Busy at work'],['🏃🏾‍♀️','On the move'],['🥱','Sleepy'],['😢','Sad'],['😔','Low'],['😠','Annoyed'],['😤','Frustrated'],['😰','Anxious'],['🤯','Overwhelmed'],['🤕','In pain'],['🥶','Cold'],['🥵','Hot'],['🫶🏾','Need a hug'],['🙈','Shy'],['😇','Angelic'],['😈','Cheeky'],['🌧️','Gloomy']];
@@ -3053,7 +3057,7 @@ const chatOpen=()=>!$('chatSheet').hidden;
 const REACTS=['❤️','😂','😮','😢','🙏','👍','🔥','😘'];
 const cleanReply=r=>r&&typeof r==='object'&&typeof r.id==='string'&&NAMES.includes(r.from)?{id:r.id.slice(0,60),from:r.from,text:String(r.text||'').slice(0,120)}:null;
 const cleanReacts=r=>{const o={};if(r&&typeof r==='object')for(const n of NAMES)if(REACTS.includes(r[n]))o[n]=r[n];return o};
-const cleanMsg=x=>{const o={id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,500),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted};if(!x.deleted&&x.voice&&typeof x.voice.vid==='string'&&/^[\w-]{1,60}$/.test(x.voice.vid))o.voice={vid:x.voice.vid,dur:Math.max(0,Math.min(600,+x.voice.dur||0))};if(!x.deleted&&x.call&&typeof x.call==='object')o.call={type:x.call.type==='video'?'video':'audio',st:['missed','declined','done','failed'].includes(x.call.st)?x.call.st:'missed',dur:Math.max(0,Math.min(86400,+x.call.dur||0))};if(!x.deleted&&x.img&&typeof x.img.iid==='string'&&/^[\w-]{1,60}$/.test(x.img.iid)){o.img={iid:x.img.iid,w:Math.max(0,+x.img.w||0),h:Math.max(0,+x.img.h||0),once:!!x.img.once};if(x.opened)o.opened=true}const r=cleanReply(x.reply);if(r&&!x.deleted)o.reply=r;const rs=cleanReacts(x.reacts);if(Object.keys(rs).length&&!x.deleted)o.reacts=rs;return o};
+const cleanMsg=x=>{const o={id:x.id,from:x.from,text:x.deleted?'':String(x.text||'').slice(0,4000),at:+x.at||0,edited:!!x.edited,deleted:!!x.deleted};if(!x.deleted&&x.voice&&typeof x.voice.vid==='string'&&/^[\w-]{1,60}$/.test(x.voice.vid))o.voice={vid:x.voice.vid,dur:Math.max(0,Math.min(600,+x.voice.dur||0))};if(!x.deleted&&x.call&&typeof x.call==='object')o.call={type:x.call.type==='video'?'video':'audio',st:['missed','declined','done','failed'].includes(x.call.st)?x.call.st:'missed',dur:Math.max(0,Math.min(86400,+x.call.dur||0))};if(!x.deleted&&x.img&&typeof x.img.iid==='string'&&/^[\w-]{1,60}$/.test(x.img.iid)){o.img={iid:x.img.iid,w:Math.max(0,+x.img.w||0),h:Math.max(0,+x.img.h||0),once:!!x.img.once};if(x.opened)o.opened=true}const r=cleanReply(x.reply);if(r&&!x.deleted)o.reply=r;const rs=cleanReacts(x.reacts);if(Object.keys(rs).length&&!x.deleted)o.reacts=rs;return o};
 function chatIn(d){if(!d||typeof d.text!=='string'||!NAMES.includes(d.from)||!Number.isFinite(+d.at)||typeof d.id!=='string')return;
   const i=chat.findIndex(x=>x.id===d.id);if(i>=0){chat[i]=cleanMsg(d);chatChanged(false);return}chat.push(cleanMsg(d));chatChanged(true)}
 function chatChanged(fresh){
@@ -3110,7 +3114,7 @@ function startReply(x){if(!x||x.deleted)return;if(chatEditing)cancelEdit();chatR
   $('replyWho').textContent=x.from===me?'Replying to yourself':`Replying to ${x.from}`;$('replyTxt').textContent=x.text;$('replyBar').hidden=false;$('chatText').focus()}
 function cancelReply(){chatReply=null;$('replyBar').hidden=true}
 function cancelEdit(){chatEditing='';$('editBar').hidden=true;$('chatText').value='';renderChat()}
-async function sendChat(text,voice){text=String(text||'').trim().slice(0,500);if(!text||!need()||!needMe())return;
+async function sendChat(text,voice){text=String(text||'').trim().slice(0,4000);if(!text||!need()||!needMe())return;
   if(chatEditing&&!voice){const x=chat.find(m=>m.id===chatEditing);chatEditing='';$('editBar').hidden=true;if(x&&!x.deleted&&x.text!==text){Object.assign(x,{text,edited:true});saveMsg({...x})}else renderChat();return}
   const x={id:newId('c'),from:me,text,at:Date.now()};if(voice){if(voice.iid)x.img=voice;else x.voice=voice}if(chatReply){x.reply=chatReply;cancelReply()}chat.push(x);chatChanged(false);if(chatOpen())renderChat();
   if(room)try{room.emit('chat',x)}catch(e){}

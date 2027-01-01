@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5b3c99">
 <title>Our little world</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe8fb,#1b1326);--card:light-dark(#fff,#2a1f3a);--ink:light-dark(#2a1840,#f3ecff);--soft:light-dark(#6d5a8a,#bfaedb);--lav:light-dark(#c9b3ee,#5b4485);--deep:light-dark(#5b3c99,#cdb6ff);--acc:light-dark(#e2557f,#ff8fb0);--line:light-dark(#ddd0f3,#3d2f52)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -237,7 +237,42 @@ label{display:block;font-weight:800;margin:12px 0 6px}
 
 <!-- ================= NOTES ================= -->
 <style>
-.jar{text-align:center}.jar svg{width:130px;height:auto}
+.jar2{text-align:center;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--lav) 70%,#fff),var(--card) 70%);overflow:hidden}
+.jarStage{position:relative;width:min(70vw,250px);margin:0 auto;cursor:pointer;outline:none}
+.jarStage:focus-visible{box-shadow:0 0 0 3px var(--acc);border-radius:30px}
+.jarSvg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 18px rgb(60 30 90 / .25))}
+.jarGlow{position:absolute;left:12%;right:12%;top:25%;bottom:5%;border-radius:40%;background:radial-gradient(circle,#ffd6e8aa,transparent 70%);animation:jglow 3s ease-in-out infinite;pointer-events:none}
+@keyframes jglow{50%{opacity:.5;transform:scale(1.05)}}
+.jarStage.shake .jarSvg{animation:jshake .6s ease}
+@keyframes jshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
+.jarStage.bump .jarSvg{animation:jbump .5s ease}
+@keyframes jbump{40%{transform:scale(1.06,.95)}70%{transform:scale(.97,1.03)}}
+#jarNotes .jn{transform-box:fill-box;transform-origin:center;animation:jbob 4s ease-in-out infinite}
+@keyframes jbob{50%{transform:translateY(-3px) rotate(3deg)}}
+#jarNotes .jn.new{animation:jbob 4s ease-in-out infinite,jnew 1.4s ease-in-out infinite alternate}
+@keyframes jnew{to{filter:drop-shadow(0 0 5px #ff5fa2)}}
+#jarLights circle{animation:jl 1.8s ease-in-out infinite alternate}@keyframes jl{from{opacity:.2}to{opacity:1}}
+.jarBadge{position:absolute;top:6%;right:-4%;background:var(--acc);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:6px 10px;box-shadow:0 6px 14px -6px var(--acc);animation:jbadge 1.6s ease-in-out infinite}
+.jarBadge[hidden]{display:none}@keyframes jbadge{50%{transform:scale(1.08)}}
+.jarBtn{min-width:200px;min-height:52px;font-size:17px;margin-top:4px}
+.letterLayer{position:fixed;inset:0;z-index:66;display:grid;place-items:center;padding:20px;background:rgb(30 15 50 / .55);backdrop-filter:blur(6px);animation:fade .3s}
+.letterLayer[hidden]{display:none}
+.flyNote{position:fixed;width:46px;height:34px;border-radius:4px;background:linear-gradient(135deg,#fff7fb,#ffd6e8);box-shadow:0 6px 16px #0004;z-index:67}
+.flyNote::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 48%,#e2557f55 49% 51%,transparent 52%),linear-gradient(to bottom left,transparent 48%,#e2557f55 49% 51%,transparent 52%)}
+.letter{position:relative;width:min(92vw,440px);max-height:82vh;overflow:auto;background:#fffdf7 repeating-linear-gradient(transparent 0 31px,#e7dcf5 31px 32px);border-radius:10px;padding:28px 24px 18px 34px;box-shadow:0 30px 60px -20px #000a;color:#2b1d3a;transform-origin:50% 0;text-align:left}
+.letter::before{content:"";position:absolute;left:22px;top:0;bottom:0;width:2px;background:#ffb3cd}
+.letter.open{animation:unfold .7s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes unfold{0%{transform:perspective(800px) rotateX(-85deg) scale(.4);opacity:0}60%{opacity:1}100%{transform:none}}
+.letter .lTo,.letter .lFrom{font-family:Caveat,"Segoe Print",cursive;font-size:30px;line-height:32px;margin:0 0 0}
+.letter .lFrom{text-align:right;margin-top:8px}
+.letter .lBody{font-family:Caveat,"Segoe Print",cursive;font-size:27px;line-height:32px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:64px}
+.letter .lMeta{font-size:13px;color:#7a6a8a;text-align:right;margin:4px 0 10px}
+.letter .lBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.letter .lBtns button{min-height:44px;font-size:15px}
+.paperIn{background:#fffdf7 repeating-linear-gradient(transparent 0 31px,#e7dcf5 31px 32px)!important;line-height:32px!important;font-size:18px;min-height:160px;padding:4px 14px!important;background-attachment:local!important;resize:vertical}
+.dropNote{position:fixed;z-index:68;width:60px;height:44px;border-radius:5px;background:linear-gradient(135deg,#fff7fb,#ffd6e8);box-shadow:0 8px 18px #0004;pointer-events:none}
+.dropNote::after{content:"💌";position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+@media (prefers-reduced-motion:reduce){.jarGlow,#jarNotes .jn,#jarLights circle,.jarBadge{animation:none}.letter.open{animation:none}}
 .note{background:var(--bg);border-radius:18px;padding:18px;margin:14px 0 0;text-align:left;font-size:18px;animation:fade .4s}
 .ticks{display:inline;font-size:13px;color:var(--soft);font-weight:800;letter-spacing:-2px;margin-left:4px}.ticks em{letter-spacing:0;font-style:normal;font-weight:600;margin-left:6px}.ticks.read{color:#3b9ff0}
 .note small{display:block;color:var(--soft);font-size:14px;margin-top:8px}
@@ -266,19 +301,47 @@ summary{cursor:pointer;font-weight:800;color:var(--deep);padding:10px 0}
   </div>
 <!--F2NOTES-END-->
   <div class="head"><h2>Love notes</h2></div>
-  <div class="card jar">
-    <svg viewBox="0 0 120 140" aria-hidden="true">
-      <rect x="34" y="6" width="52" height="16" rx="5" fill="var(--deep)"/>
-      <path d="M30 26 h60 q10 0 10 14 v76 q0 18 -18 18 h-44 q-18 0 -18 -18 v-76 q0 -14 10 -14z" fill="var(--bg)" stroke="var(--lav)" stroke-width="4"/>
-      <g id="jarHearts"></g>
-    </svg>
+  <div class="card jar2" id="jarCard">
+    <div class="jarStage" id="jarStage" role="button" tabindex="0" aria-label="Pick a note from the jar">
+      <div class="jarGlow" aria-hidden="true"></div>
+      <svg class="jarSvg" viewBox="0 0 200 250" aria-hidden="true">
+        <defs>
+          <linearGradient id="jG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity=".12"/><stop offset=".8" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient>
+          <linearGradient id="jLid" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c9a27a"/><stop offset="1" stop-color="#8a6240"/></linearGradient>
+          <radialGradient id="jIn" cx=".5" cy=".65" r=".6"><stop offset="0" stop-color="#ffe7f1" stop-opacity=".9"/><stop offset="1" stop-color="#e9dcff" stop-opacity=".35"/></radialGradient>
+          <clipPath id="jClip"><path d="M44 58 q0-10 12-12 h88 q12 2 12 12 v150 q0 30-30 30 h-52 q-30 0-30-30z"/></clipPath>
+        </defs>
+        <path d="M44 58 q0-10 12-12 h88 q12 2 12 12 v150 q0 30-30 30 h-52 q-30 0-30-30z" fill="url(#jIn)"/>
+        <g clip-path="url(#jClip)"><g id="jarNotes"></g><g id="jarLights"></g></g>
+        <path d="M44 58 q0-10 12-12 h88 q12 2 12 12 v150 q0 30-30 30 h-52 q-30 0-30-30z" fill="url(#jG)" stroke="#fff" stroke-opacity=".9" stroke-width="3"/>
+        <path d="M58 70 q-4 50 0 130" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M70 66 q-2 20 0 34" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <rect x="54" y="22" width="92" height="26" rx="8" fill="url(#jLid)"/>
+        <rect x="54" y="22" width="92" height="7" rx="4" fill="#fff" opacity=".25"/>
+        <path d="M50 44 h100" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M100 44 c-14-14-30-6-20 4 c6 6 14 0 20-4 c6 4 14 10 20 4 c10-10-6-18-20-4z" fill="var(--acc)"/>
+        <path d="M98 46 l-8 18 M102 46 l8 18" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="100" cy="44" r="4.5" fill="var(--deep)"/>
+      </svg>
+      <div class="jarBadge" id="jarBadge" hidden></div>
+    </div>
     <p class="muted" id="jarCount">The jar is empty</p>
-    <button class="btn" id="openNote">Open a random note</button>
-    <div id="noteOut"></div>
+    <button class="pink jarBtn" id="openNote">✨ Pick a note</button>
+    <div id="noteOut" hidden></div>
+  </div>
+  <div class="letterLayer" id="letterLayer" hidden role="dialog" aria-modal="true" aria-labelledby="letterTo">
+    <div class="flyNote" id="flyNote" aria-hidden="true"></div>
+    <div class="letter" id="letter">
+      <p class="lTo" id="letterTo">Dear you,</p>
+      <div class="lBody" id="noteTxt"></div>
+      <p class="lFrom" id="letterFrom"></p>
+      <p class="lMeta" id="letterMeta"></p>
+      <div class="lBtns"><button class="say" data-say="noteTxt" id="letterSay">🔊 Read it to me</button><button class="ghost" id="letterNext">✨ Another</button><button class="pink" id="letterClose">💜 Close</button></div>
+    </div>
   </div>
   <div class="card">
     <h3>Leave a note</h3>
-    <textarea id="noteText" placeholder="Something sweet, silly or true…" maxlength="600"></textarea>
+    <textarea id="noteText" class="paperIn" placeholder="Write something sweet, silly or true… as long as you like 💜" maxlength="20000"></textarea>
     <style>
     .emoTray{margin:8px 0 4px}.emoTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
     .emoTabs button{flex:none;min-height:36px;padding:0 12px;font-size:14px;background:var(--bg);color:var(--deep);border-radius:999px}
@@ -1699,7 +1762,7 @@ const hearts=[[45,110],[62,104],[78,112],[52,92],[70,90],[40,76],[60,74],[80,78]
 function renderNotes(){
   const n=notes.length;
   $('jarCount').textContent=n?`${n} note${n>1?'s':''} waiting inside`:'The jar is empty — leave the first note';
-  $('jarHearts').innerHTML=hearts.slice(0,Math.min(n,hearts.length)).map(([x,y],i)=>`<path transform="translate(${x} ${y}) rotate(${(i*37)%40-20})" d="M0 4 c-4 -6 -12 -2 -8 4 l8 8 l8 -8 c4 -6 -4 -10 -8 -4z" fill="${i%2?'var(--acc)':'var(--deep)'}"/>`).join('');
+  renderJar2();
   $('allSum').textContent=`All notes (${n})`;
   if(typeof noteShown!=='undefined'&&noteShown&&$('noteTicks')){const x=notes.find(y=>y.id===noteShown);if(x)$('noteTicks').innerHTML=ticks(x)}
   $('allNotes').innerHTML=[...notes].sort((a,b)=>(b.created||0)-(a.created||0)).map(x=>`<div class="nl"><div>${esc(x.text)}<small>From ${esc(x.from)} · ${esc(sentAt(x.created))} ${ticks(x)}</small></div><button class="x" data-id="${esc(x.id)}">Delete</button></div>`).join('')||'<p class="status">No notes yet.</p>';
@@ -1709,13 +1772,32 @@ async function markRead(list){if(!db||!me)return;for(const x of list){if(x.from=
 $('allNotes').closest('details').addEventListener('toggle',e=>{if(e.target.open)markRead(notes)});
 $('allNotes').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)ask('Delete this note?',()=>delDoc('notes/'+b.dataset.id))});
 let noteShown='';
-$('openNote').onclick=()=>{
-  if(!notes.length){$('noteOut').innerHTML='<div class="note">No notes yet. Write the first one below 💜</div>';return}
+const JC=['#ffd6e8','#e5d4ff','#fff1b8','#d2f5e3','#ffe0cc','#d6ecff'];
+function renderJar2(){const g=$('jarNotes');if(!g)return;const list=[...notes].sort((a,b)=>(a.created||0)-(b.created||0)).slice(-28),fresh=new Set(notes.filter(x=>me&&x.from!==me&&!x.readAt).map(x=>x.id));
+  let h='';list.forEach((x,i)=>{const row=Math.floor(i/5),col=i%5,xx=62+col*19+(row%2?9:0)+((i*13)%7-3),yy=222-row*17-((i*7)%5),rot=(i*47)%50-25,c=JC[i%JC.length],nw=fresh.has(x.id);
+    h+=`<g class="jn${nw?' new':''}" style="animation-delay:-${(i*0.37).toFixed(2)}s"><g transform="translate(${xx} ${yy}) rotate(${rot})"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="${nw?'#ff8fbd':c}" stroke="#fff" stroke-width="1"/><path d="M-11 -8 L0 1 L11 -8" fill="none" stroke="#00000022" stroke-width="1.2"/>${nw?'<circle r="2.2" cy="2" fill="#fff"/>':''}</g></g>`});
+  g.innerHTML=h;
+  const L=$('jarLights');if(L&&!L.dataset.done){L.dataset.done=1;let l='';const cs=['#ffd84d','#ff8fbd','#fff','#b9a0ff'];for(let i=0;i<9;i++){const x=56+i*11,y=70+Math.sin(i*1.1)*8+i*2;l+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${cs[i%4]}" style="animation-delay:-${(i*0.3).toFixed(1)}s"/>`}L.innerHTML='<path d="M52 66 Q100 96 150 72" stroke="#5a4a6a" stroke-width=".8" fill="none" opacity=".5"/>'+l}
+  const b=$('jarBadge');if(b){b.hidden=!fresh.size;b.textContent=`${fresh.size} new for you ✨`}}
+function openLetter(){if(!notes.length){banner('The jar is empty. Write the first note below 💜');return}
   const fresh=notes.filter(n=>me&&n.from!==me&&!n.readAt&&n.id!==noteShown),pool=fresh.length&&Math.random()<.85?fresh:notes;
-  const x=pool[Math.floor(Math.random()*pool.length)];
-  $('noteOut').innerHTML=`<div class="note"><span id="noteTxt">${esc(x.text)}</span><small>— with love, ${esc(x.from)} · ${esc(sentAt(x.created))} <span id="noteTicks">${ticks(x)}</span></small></div><button class="say" data-say="noteTxt"${tts?'':' hidden'}>🔊 Read it to me</button>`;
-  noteShown=x.id;markRead([x]);
-};
+  const x=pool[Math.floor(Math.random()*pool.length)];noteShown=x.id;
+  const st=$('jarStage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  $('letterTo').textContent=`Dear ${x.from===me?'me':(me||'you')},`;$('noteTxt').textContent=x.text;$('letterFrom').textContent=`With love, ${x.from} 💜`;
+  $('letterMeta').innerHTML=`${esc(sentAt(x.created))} <span id="noteTicks">${ticks(x)}</span>`;$('letterSay').hidden=!tts;
+  const r=st.getBoundingClientRect(),f=$('flyNote'),L=$('letterLayer'),lt=$('letter');L.hidden=false;lt.style.visibility='hidden';lt.classList.remove('open');
+  f.style.display='block';f.style.left=(r.left+r.width/2-23)+'px';f.style.top=(r.top+r.height*.55)+'px';f.style.transition='none';f.style.transform='scale(.6)';
+  requestAnimationFrame(()=>{f.style.transition='transform .55s cubic-bezier(.3,1.4,.5,1), top .55s ease, left .55s ease';f.style.top=(innerHeight/2-17)+'px';f.style.left=(innerWidth/2-23)+'px';f.style.transform='scale(1.6) rotate(8deg)'});
+  setTimeout(()=>{f.style.display='none';lt.style.visibility='visible';lt.classList.add('open');$('letterClose').focus()},560);
+  markRead([x])}
+$('openNote').onclick=openLetter;$('jarStage').onclick=openLetter;$('jarStage').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLetter()}});
+$('letterClose').onclick=()=>{$('letterLayer').hidden=true};$('letterNext').onclick=()=>{$('letterLayer').hidden=true;setTimeout(openLetter,120)};
+$('letterLayer').addEventListener('click',e=>{if(e.target===$('letterLayer'))$('letterLayer').hidden=true});
+function dropIntoJar(){const from=$('noteText').getBoundingClientRect(),to=$('jarStage').getBoundingClientRect(),d=document.createElement('div');d.className='dropNote';
+  d.style.left=(from.left+from.width/2-30)+'px';d.style.top=(from.top+20)+'px';document.body.appendChild(d);
+  const visible=to.bottom>0&&to.top<innerHeight;const tx=visible?to.left+to.width/2-30:from.left+from.width/2-30,ty=visible?to.top+to.height*.45:-80;
+  requestAnimationFrame(()=>{d.style.transition='left .8s cubic-bezier(.5,0,.5,1), top .8s cubic-bezier(.6,-.3,.6,1), transform .8s, opacity .3s .75s';d.style.left=tx+'px';d.style.top=ty+'px';d.style.transform='scale(.45) rotate(-20deg)';d.style.opacity='0'});
+  setTimeout(()=>{d.remove();const st=$('jarStage');st.classList.remove('bump');void st.offsetWidth;st.classList.add('bump')},850)}
 /* emoji tray for notes */
 (()=>{const G={'💜 Love':'💜 ❤️ 🩷 💕 💞 💓 💗 💖 💘 💝 💌 😘 😍 🥰 😻 💋 🌹 💐 🌷 🌸 🫶 🤗 👩‍❤️‍👨 💑 💏 🤍 🩵 💛 🧡 💚 ♥️ 💟 ❣️',
  '😊 Smiles':'😊 😁 😂 🤣 😅 😆 😉 😇 🙂 🙃 😋 😜 🤪 😝 😎 🤩 🥳 😏 😌 🤭 🫣 🤫 🥹 😢 😭 🥺 😤 😴 🤤 😳 🙈 🙉 🙊 🫠 😬 🤔',
@@ -1730,11 +1812,11 @@ $('openNote').onclick=()=>{
  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(b){cur=b.dataset.et;draw()}});
  grid.addEventListener('pointerdown',e=>{if(e.target.closest('[data-em]'))e.preventDefault()});
  grid.addEventListener('click',e=>{const b=e.target.closest('[data-em]');if(!b)return;const em=b.dataset.em,v=box.value;
-   const st=box.selectionStart??v.length,en=box.selectionEnd??v.length;if(v.length+em.length>600)return;
+   const st=box.selectionStart??v.length,en=box.selectionEnd??v.length;if(v.length+em.length>20000)return;
    box.value=v.slice(0,st)+em+v.slice(en);const p=st+em.length;try{box.setSelectionRange(p,p)}catch(x){}box.dispatchEvent(new Event('input'))});
  draw()})();
 $('saveNote').onclick=async()=>{
-  const text=$('noteText').value.trim();if(!text||!need())return;$('saveNote').disabled=true;
+  const text=$('noteText').value.trim().slice(0,20000);if(!text||!need())return;$('saveNote').disabled=true;dropIntoJar();
   try{window.olwNotify&&window.olwNotify('note','left you a love note 💌','#notes');await db.doc('notes/'+newId('n')).set({text,from:who.note,created:Date.now()});$('noteText').value='';$('saveNote').textContent='In the jar! 💜';setTimeout(()=>$('saveNote').textContent='Drop it in the jar 💌',1800)}
   catch(e){status('Could not save the note. Try again.')}
   $('saveNote').disabled=false;
